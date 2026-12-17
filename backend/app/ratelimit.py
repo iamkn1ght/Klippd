@@ -18,6 +18,8 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+from functools import lru_cache
+from ipaddress import ip_address, ip_network
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -83,10 +85,58 @@ def limit_for(path: str) -> tuple[str, Limit]:
     return "default", Limit(settings.rate_limit_requests, settings.rate_limit_window_seconds)
 
 
+@lru_cache(maxsize=8)
+def _trusted_networks(value: str):
+    networks = []
+    for item in value.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            if "/" in item:
+                networks.append(ip_network(item, strict=False))
+            elif ":" in item:
+                networks.append(ip_network(item + "/128", strict=False))
+            else:
+                networks.append(ip_network(item + "/32", strict=False))
+        except ValueError:
+            continue
+    return tuple(networks)
+
+
+def _is_trusted(address: str, networks) -> bool:
+    try:
+        parsed = ip_address(address)
+    except ValueError:
+        return False
+    return any(parsed in network for network in networks)
+
+
 def client_key(request: Request) -> str:
+    """Client address for rate limits.
+
+    The X-Forwarded-For header is used only when the direct peer is in
+    KLIPPD_TRUSTED_PROXIES (Caddy in production). Other peers cannot spoof
+    their address. The chain is read from the right, so a client-supplied
+    header cannot hide the real address that Caddy appended.
+    """
+    peer = request.client.host if request.client else "unknown"
+    peer = peer or "unknown"
+    networks = _trusted_networks(get_settings().trusted_proxies)
+    if not networks or not _is_trusted(peer, networks):
+        return peer
     forwarded = request.headers.get("x-forwarded-for", "")
-    address = forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
-    return address or "unknown"
+    if not forwarded:
+        return peer
+    parts = [part.strip() for part in forwarded.split(",") if part.strip()]
+    for candidate in reversed(parts):
+        try:
+            ip_address(candidate)
+        except ValueError:
+            continue
+        if not _is_trusted(candidate, networks):
+            return candidate
+    return peer
 
 
 async def rate_limit_middleware(request: Request, call_next):

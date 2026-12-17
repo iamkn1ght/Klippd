@@ -1,0 +1,111 @@
+# Klippd private beta stack: Caddy (HTTPS), API, worker, PostgreSQL.
+# Usage: cp .env.production.example .env, fill it, then:
+#   docker compose -f docker-compose.prod.yml build
+#   docker compose -f docker-compose.prod.yml up -d
+# See DEPLOY.md for setup, backup, restore and rollback.
+name: klippd
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-klippd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-klippd}
+    volumes:
+      - klippd_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-klippd} -d ${POSTGRES_DB:-klippd}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - backend
+
+  migrate:
+    image: klippd:latest
+    build: .
+    restart: "no"
+    env_file: .env
+    environment: &app_environment
+      KLIPPD_APP_ENV: production
+      KLIPPD_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-klippd}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-klippd}
+      KLIPPD_DATA_DIR: /app/backend/data
+      KLIPPD_TRUSTED_PROXIES: ${KLIPPD_TRUSTED_PROXIES:-172.30.0.2/32}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  api:
+    image: klippd:latest
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: *app_environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - backend
+      - proxy
+
+  worker:
+    image: klippd:latest
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: *app_environment
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - backend
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      proxy:
+        ipv4_address: 172.30.0.2
+
+volumes:
+  klippd_pg:
+  caddy_data:
+  caddy_config:
+
+networks:
+  backend:
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
