@@ -428,9 +428,9 @@ function landingView() {
           <div>
             <p class="lg-proof-title">Creators who review before they publish</p>
             <div class="lg-crew">
-              <figure><img src="/img/clip-1.jpg" alt="" /><figcaption>1.2M</figcaption></figure>
-              <figure><img src="/img/clip-2.jpg" alt="" /><figcaption>480K</figcaption></figure>
-              <figure><img src="/img/clip-3.jpg" alt="" /><figcaption>2.4M</figcaption></figure>
+              <figure><img src="/img/clip-1.jpg" alt="" /></figure>
+              <figure><img src="/img/clip-2.jpg" alt="" /></figure>
+              <figure><img src="/img/clip-3.jpg" alt="" /></figure>
             </div>
           </div>
           <!-- Sample quote. Replace with a real creator quote before launch. -->
@@ -541,6 +541,9 @@ function landingView() {
           <a href="#/signin">Sign in</a>
           <a href="#/signup">Create account</a>
           <a href="#/" data-scroll="creators">Creators</a>
+          <a href="/terms">Terms (draft)</a>
+          <a href="/privacy">Privacy (draft)</a>
+          <a href="/takedown">Takedown (draft)</a>
         </div>
       </div>
       <div class="lg-container lg-footer-base">
