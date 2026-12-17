@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     storage_endpoint: str = ""
     storage_access_key: str = ""
     storage_secret_key: str = ""
+    # Largest download cache that S3Storage keeps under the work folder.
+    storage_cache_mb: int = 1024
     max_upload_mb: int = 2048
 
     ffmpeg_bin: str = "ffmpeg"
@@ -70,6 +72,10 @@ class Settings(BaseSettings):
     )
 
     access_token_ttl_minutes: int = 60 * 24 * 14
+
+    # Comma-separated proxy IPs or CIDRs whose X-Forwarded-For header is trusted.
+    # Empty means the direct peer address is used for rate limits.
+    trusted_proxies: str = ""
 
     # Rate limits (per client address, per window).
     rate_limit_enabled: bool = True

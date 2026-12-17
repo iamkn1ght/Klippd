@@ -146,3 +146,44 @@ def test_ready_endpoint(client):
     response = client.get("/health/ready")
     assert response.status_code == 200
     assert response.json()["database"] == "ok"
+
+
+def test_rate_limit_trusts_forwarded_header_only_from_caddy(monkeypatch):
+    from starlette.requests import Request
+
+    from app import ratelimit
+    from app.config import get_settings
+
+    def make_request(peer: str, forwarded: str | None = None) -> Request:
+        headers = []
+        if forwarded is not None:
+            headers.append((b"x-forwarded-for", forwarded.encode("ascii")))
+        return Request(
+            {
+                "type": "http",
+                "method": "GET",
+                "path": "/api/v1/projects",
+                "headers": headers,
+                "client": (peer, 12345),
+                "server": ("127.0.0.1", 8000),
+                "scheme": "http",
+                "query_string": b"",
+            }
+        )
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "trusted_proxies", "172.30.0.2/32")
+    # From Caddy: use the client address Caddy appended.
+    assert ratelimit.client_key(make_request("172.30.0.2", "198.51.100.7")) == "198.51.100.7"
+    # A client-supplied fake address before Caddy's value is ignored.
+    assert (
+        ratelimit.client_key(make_request("172.30.0.2", "203.0.113.9, 198.51.100.7"))
+        == "198.51.100.7"
+    )
+    # A direct peer that is not Caddy cannot set its own address.
+    assert ratelimit.client_key(make_request("10.0.0.5", "198.51.100.7")) == "10.0.0.5"
+    # No forwarded header: use the direct peer.
+    assert ratelimit.client_key(make_request("172.30.0.2")) == "172.30.0.2"
+    # Empty trusted list ignores the header.
+    monkeypatch.setattr(settings, "trusted_proxies", "")
+    assert ratelimit.client_key(make_request("172.30.0.2", "198.51.100.7")) == "172.30.0.2"

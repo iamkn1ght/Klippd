@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 backend/data/
 backend/.env
+.env
 backups/
 .tmp-*/
 .tmp-*.png

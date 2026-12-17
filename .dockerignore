@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+.cloud-attachments
+.freebuff
+.tmp-*
+backups
+*.log
+backend/data
+backend/.env
+backend/.pytest_cache
+**/__pycache__
+**/*.pyc
+.env
