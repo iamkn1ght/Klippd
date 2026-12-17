@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
@@ -189,6 +189,14 @@ def create_app() -> FastAPI:
         }
 
     web_dir: Path = settings.web_path
+    legal_dir = web_dir / "legal"
+    for legal_name in ("terms", "privacy", "takedown"):
+        legal_file = legal_dir / f"{legal_name}.html"
+        if legal_file.is_file():
+            def _legal_page(path: Path = legal_file) -> FileResponse:
+                return FileResponse(path, media_type="text/html")
+
+            app.add_api_route(f"/{legal_name}", _legal_page, methods=["GET"], include_in_schema=False)
     if web_dir.is_dir():
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
