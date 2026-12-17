@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/data/
+backend/.env
+backups/
+.tmp-*/
+.tmp-*.png
+.cloud-attachments/
+.freebuff/
+*.log
+.DS_Store
+Thumbs.db
