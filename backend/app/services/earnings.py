@@ -225,7 +225,18 @@ def summary(db: Session, workspace_id: str) -> EarningsOut:
 
     note = None
     if rows and not known:
-        note = "No campaign has a rate, so Klippd cannot estimate earnings. Set a rate per 1,000 views."
+        missing_views = any(row.views is None for row in rows)
+        missing_rate = False
+        for row in rows:
+            campaign = db.get(Campaign, row.campaign_id) if row.campaign_id else None
+            if campaign is None or campaign.rate_per_1k is None:
+                missing_rate = True
+        if missing_views and missing_rate:
+            note = "Add a campaign rate and a view count before Klippd can estimate earnings."
+        elif missing_views:
+            note = "Add a view count to each logged post, then Klippd can estimate earnings."
+        else:
+            note = "No campaign has a rate, so Klippd cannot estimate earnings. Set a rate per 1,000 views."
     return EarningsOut(
         total_estimated=total,
         pending=pending,
