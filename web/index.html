@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Klippd — one long video, a week of good clips</title>
+    <meta
+      name="description"
+      content="Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="application-name" content="Klippd" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Klippd" />
+    <meta property="og:title" content="Klippd — one long video, a week of good clips" />
+    <meta
+      property="og:description"
+      content="Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns."
+    />
+    <meta property="og:image" content="/img/host.jpg" />
+    <meta property="og:image:alt" content="A podcast host speaking into a microphone" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Klippd — one long video, a week of good clips" />
+    <meta
+      name="twitter:description"
+      content="Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns."
+    />
+    <meta name="twitter:image" content="/img/host.jpg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" />
+    <link rel="stylesheet" href="/tokens.css?v=5" />
+    <link rel="stylesheet" href="/styles.css?v=5" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e85002'/%3E%3Cpath d='M9 7v18l14-9z' fill='%230b0a09'/%3E%3C/svg%3E" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Klippd",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web browser",
+        "description": "Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns.",
+        "featureList": [
+          "Clip proposals with a reason for each cut",
+          "9:16 vertical cuts with captions",
+          "Approval queue with an audit trail",
+          "Scheduled publishing through the platform API",
+          "Platform metrics, shown as not available when missing",
+          "Campaign presets with length, hashtags and rate",
+          "Roles: owner, admin, editor, reviewer, viewer"
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I review every clip?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. A new clip waits in the review queue. A reviewer approves or rejects it, and the decision is recorded. Publishing waits for that yes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where do the numbers come from?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Klippd reads views, watch time and follows from the platform API for the accounts you connect. A value the platform does not return shows as not available."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What can I import?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A video file from your computer, or a Google Drive file when the server has Drive set up. A pasted YouTube link only fills the title, thumbnail and chapters. You still supply the file."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who can publish?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "An editor or a higher role. Owner, admin and editor can publish. A reviewer approves clips. A viewer only reads the workspace."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How long is a clip?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The campaign preset sets the shortest and longest clip, so every cut fits the brief you gave the editor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I install anything?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Klippd runs in the browser. Sign in, connect an account, and start a project."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot">Loading Klippd…</div>
+    </div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="modal" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true">
+        <div id="modal-body"></div>
+      </div>
+    </div>
+    <script src="/app.js?v=6" defer></script>
+  </body>
+</html>
