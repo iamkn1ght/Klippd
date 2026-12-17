@@ -471,7 +471,7 @@ Nothing here is a promise. A row says "Done" only when it was seen working.
 | Web app | 13 views on one page: landing, sign in, 11 signed-in screens. Dark theme on every screen | View list in `web/app.js`, browser checks on 2026-12-12 |
 | Landing page | Hero, workflow band, 6 features, honest band, FAQ, footer. SEO meta and 2 JSON-LD blocks | `web/index.html`, `web/app.js`, browser check |
 | Signed-in pages | `noindex, nofollow`, no canonical | Browser check |
-| Version control | **None.** No git repository | `git status` |
+| Version control | Git repo on branch `main`, pushed to `https://github.com/iamkn1ght/Klippd` (2026-12-17) | `git ls-remote origin` |
 | Deployment | **None.** No host, no CI, no runbook | No Dockerfile, CI config or host config in the repo |
 
 Overall build progress: about **78%** of the v2 plan.
@@ -527,8 +527,8 @@ and tested, and it does not mean it has run against a live outside service.
    stays until there is a benchmark.
 9. **Billing, scheduling calendar, team invites, more platforms.** Not started.
    Why: the plan puts these after release (Sprint 10+).
-10. **Version control.** There is no git repository. Why: none was set up.
-    This is the cheapest risk to remove and it should come first.
+10. **Version control.** Done 2026-12-17: git repo created, first commit
+    pushed to `https://github.com/iamkn1ght/Klippd` (branch `main`).
 11. **Accessibility and small-screen review by eye.** Only partly done. Layout
     was checked by measured widths at 1440 and 390 px, not with my eyes,
     because screenshots come out stretched in this environment. Why: the tool
@@ -876,7 +876,8 @@ a live outside service was tested, unless the row says so.
 
 Other open items that do not belong to one sprint:
 
-1. No git repository. The tree is uncommitted.
+1. Version control is in place since 2026-12-17: repo pushed to
+   `https://github.com/iamkn1ght/Klippd` (branch `main`).
 2. No deployment, host, CI or runbook.
 3. UI changes from 2026-12-15 and 2026-12-16 were checked by code review and
    `node --check` only, not in a browser.
