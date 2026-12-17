@@ -1,6 +1,6 @@
 # Klippd — Project Recap and Sprint Plan
 
-**Date:** 2026-12-16 (last code update)
+**Date:** 2026-12-17 (recap update; last code update 2026-12-16)
 **Source of truth:** `Klippd_Claude_Build_Instruction_Pack.md` (v1.0), changed where the
 reconciliation document of 2026-12-13 says so (Section 9). Section 9 wins over
 Sections 3 and 8 where they disagree.
@@ -853,10 +853,15 @@ behind a feature flag. D9 setup steps are recorded in 9.6; keys not supplied.
 | Error tracking | In; send to a webhook needs `KLIPPD_ERROR_WEBHOOK_URL` (log only without it) |
 | Terms and takedown | Not built (R6) |
 
-### 9.13 Sprint backlog: done and undone (2026-12-16)
+### 9.13 Sprint backlog: done and undone (updated 2026-12-17)
 
 Sprints match Section 9.3. "Done" means code and tests exist. It does not mean
-a live outside service was tested, unless the row says so.
+a live outside service was tested, unless the row says so. The tree is pushed
+to GitHub (`main`), so this list matches the remote.
+
+Next work in order: Drive Picker and Drive transfer when D9 keys arrive; then
+R4 clipper UX; then R6 rights docs; then the measurement run. On hold: S2
+routes and screens, S3 payouts, R9 price. R8 stays flag-only.
 
 | Sprint | Done | Undone |
 | --- | --- | --- |
