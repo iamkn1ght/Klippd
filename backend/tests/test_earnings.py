@@ -88,6 +88,33 @@ def test_no_rate_means_no_estimate(client, account):
     assert summary["note"]
 
 
+def test_missing_views_note_does_not_blame_the_rate(client, account):
+    campaign = make_campaign(client, account, rate_per_1k=4.0)
+    project = client.post(
+        f"/api/v1/workspaces/{account['workspace_id']}/projects",
+        json={"title": "No views project", "campaign_id": campaign["id"]},
+        headers=account["headers"],
+    ).json()
+    clip_id = make_clip(account, project["id"])
+    created = client.post(
+        f"/api/v1/workspaces/{account['workspace_id']}/submissions",
+        json={
+            "clip_id": clip_id,
+            "campaign_id": campaign["id"],
+            "platform": "tiktok",
+            "post_url": "https://example.test/no-views",
+        },
+        headers=account["headers"],
+    )
+    assert created.status_code == 201
+    summary = client.get(
+        f"/api/v1/workspaces/{account['workspace_id']}/earnings", headers=account["headers"]
+    ).json()
+    assert summary["total_estimated"] is None
+    assert "view count" in summary["note"]
+    assert "No campaign has a rate" not in summary["note"]
+
+
 def test_submission_is_workspace_scoped(client, account):
     campaign = make_campaign(client, account)
     project = client.post(
