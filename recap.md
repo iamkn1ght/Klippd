@@ -1,12 +1,13 @@
 # Klippd — Project Recap and Sprint Plan
 
-**Date:** 2026-12-17 (recap update; last code update 2026-12-16)
+**Date:** 2026-12-17 (recap update; last code update 2026-12-17)
 **Source of truth:** `Klippd_Claude_Build_Instruction_Pack.md` (v1.0), changed where the
 reconciliation document of 2026-12-13 says so (Section 9). Section 9 wins over
 Sections 3 and 8 where they disagree.
 **Current sprint plan and progress:** Section 9.3 (table), Section 9.12 (what
-was built on 2026-12-16, 92 tests, migration `c3d4e5f6a7b8`) and Section 9.13
-(backlog: done and undone for each sprint). Overall about 57%.
+was built on 2026-12-16, migration `c3d4e5f6a7b8`) and Section 9.13
+(backlog: done and undone for each sprint; private-beta deploy work of
+2026-12-17). 109 tests collected. Overall about 57%.
 **Product:** AI short-video clipping, publishing and analytics SaaS
 **Promise:** One long video → many clips → human approval → controlled publishing → real metrics
 
@@ -34,12 +35,14 @@ was built on 2026-12-16, 92 tests, migration `c3d4e5f6a7b8`) and Section 9.13
 | Earnings | Submissions, rate, minimum payout, per-clip cap, totals, rejections, last 7 days, best clip, duplicates |
 | Quality | Licensed evaluation set and a usable-clip percentage. Hidden from the menu |
 | Usage | Append-only usage ledger, monthly summary endpoint, optional cap. No price yet |
-| Tests | 92 tests pass on PostgreSQL and SQLite, plus a 25-check end-to-end script |
-| Deployment | Not done. No host, no CI pipeline, no runbook signed off |
+| Tests | 109 tests collected: 104 passed, 5 skipped (MinIO tests without env) on SQLite and on PostgreSQL 18, plus a 25-check end-to-end script |
+| Deployment | Files in repo: Dockerfile (FFmpeg and caption fonts), `docker-compose.prod.yml` (api, worker, migrate, postgres, Caddy HTTPS), `.env.production.example`, pg_dump backup and restore scripts, `DEPLOY.md` with rollback, trusted proxy CIDRs, GitHub Actions CI (SQLite and PostgreSQL). Not deployed to a host; Docker, Caddy and CI not run here |
 
-**Conclusion:** Stage 1 (clipper tool) is partly built and runs locally. Open work:
-Drive cloud-to-cloud import, clipper phone UX, rights docs, real platform access,
-cost measurement, and the open owner decisions in Section 9.6.
+**Conclusion:** Stage 1 (clipper tool) is partly built and runs locally. Deployment
+config, CI workflow and DRAFT legal pages are in the repo; no live host yet. Open
+work: deploy on one host with S3, review legal pages, Drive cloud-to-cloud import,
+clipper phone UX, real platform access, cost measurement, and the open owner
+decisions in Section 9.6.
 
 ---
 
@@ -783,7 +786,11 @@ Still open and why (after 2026-12-16 see 9.12):
 * Nude accent - closed. D1 resolved: orange `#E85002` stays.
 * Google sign-in, onboarding, swipe review, one-tap export, low-data mode - UI work not built.
 * Drive cloud-to-cloud transfer - needs Google Cloud keys (D9).
-* Terms, privacy policy, takedown docs, staff media reason - not built.
+* Terms, privacy and takedown pages drafted in `web/legal/` (marked DRAFT, placeholder
+  `contact@example.com`); need legal review, a real contact email and a takedown
+  procedure. Staff media access reason still not built.
+* Deployment stack is in the repo, but no host, Docker/Caddy run or GitHub Actions
+  run yet.
 * Price in KES - on hold until the measurement run.
 * Stock photo licences in `web/img/` - cannot check.
 * Overlay is applied only when the campaign says `overlay_allowed`.
@@ -859,35 +866,63 @@ Sprints match Section 9.3. "Done" means code and tests exist. It does not mean
 a live outside service was tested, unless the row says so. The tree is pushed
 to GitHub (`main`), so this list matches the remote.
 
-Next work in order: Drive Picker and Drive transfer when D9 keys arrive; then
-R4 clipper UX; then R6 rights docs; then the measurement run. On hold: S2
-routes and screens, S3 payouts, R9 price. R8 stays flag-only.
+Next work in order: deploy the stack on one EC2 server with S3 and a domain when
+keys and DNS are ready (`DEPLOY.md`); review and fill the DRAFT legal pages; then
+Drive Picker and Drive transfer when D9 keys arrive; then R4 clipper UX; then the
+measurement run. On hold: S2 routes and screens, S3 payouts, R9 price. R8 stays
+flag-only.
 
 | Sprint | Done | Undone |
 | --- | --- | --- |
 | R0 Fixes now (100%) | Link-import fix, plain failure message, job timeout, stuck projects cleared, project "42" cleared, sign-up cut to email and password, copy and text size, nav, D1 orange kept | Nothing open in code. Not checked: failed-jobs count scoped to workspace; stock photo licences in `web/img/` |
 | R1 Data model (100%) | `account_type`, `date_of_birth`, new campaign fields, tables `campaign_assets`, `campaign_members`, `import_jobs`, `usage_ledger`, `proxy_asset_id`, derived project states, unique post link index | Nothing open. `social_posts.media_asset_id` is kept for exports |
-| R2 Import (75%) | Resumable upload, fail timeout and recovery, time range, 720p proxy, 90 minute limit, delete-source route and button | Drive Picker and Drive cloud-to-cloud transfer (wait on D9 keys). Automatic delete of source after export (retention scripts run by hand only) |
-| R3 Campaigns and checks (90%) | Full preset fields, brief reader, editable review-and-correct brief form, three check kinds, duplicate guard with DB unique index, lifecycle, ranking hints | LLM ranking pass (waits for the evaluation set). Brief edit form not viewed in a browser |
-| R4 Clipper UX (40%) | 5-item nav, email and password sign-up, age field, copy, larger text, orange kept (D1) | Google sign-in (D9 keys), onboarding with a sample video, swipe review with A/R/E keys, one-tap export and copy caption, low-data mode |
-| R5 Earnings (95%) | Weekly total, best clip, near-qualifying list, post link and views entry, estimate labels, statuses `pending`/`approved`/`rejected`, `paid` tile removed, duplicate post blocked by DB constraint | Earnings screen not viewed in a browser after the status change |
-| R6 Rights and privacy (35%) | Age 18+ check, no-training warning, delete-source route and button, privacy export and account delete, retention and backup scripts | Terms of service, privacy policy, takedown contact and procedure, staff media access reason with audit entry, auto-delete later, verify AI provider no-training and retention terms |
-| R7 Admin, jobs, observability (95%) | Admin ops page, job timeout, structured logs with request IDs, error webhook (`KLIPPD_ERROR_WEBHOOK_URL`), Postgres gate script with full suite on PostgreSQL 18 | Set a real error webhook URL. Deployment, CI and rollback runbook. Gate F acceptance sign-off |
+| R2 Import (80%) | Resumable upload, fail timeout and recovery, time range, 720p proxy, 90 minute limit, delete-source route and button, long-audio transcription in 15-minute MP3 chunks under 25 MB with timestamps offset and merged, streamed audio WAV, S3 adapter fixed (streaming upload, ETag/size cache with prune, signed URLs, server-side copy) and tested against MinIO | Drive Picker and Drive cloud-to-cloud transfer (wait on D9 keys). Automatic delete of source after export (retention scripts run by hand only). Live AWS S3 (tested against local MinIO only) |
+| R3 Campaigns and checks (92%) | Full preset fields, brief reader, editable review-and-correct brief form, three check kinds, duplicate guard with DB unique index, lifecycle, ranking hints. Brief edit form viewed in a browser | LLM ranking pass (waits for the evaluation set) |
+| R4 Clipper UX (45%) | 5-item nav, email and password sign-up, age field, copy, larger text, orange kept (D1). All screens viewed at 1440x950 and 390x844; no horizontal overflow | Google sign-in (D9 keys), onboarding with a sample video, swipe review with A/R/E keys, one-tap export and copy caption, low-data mode |
+| R5 Earnings (98%) | Weekly total, best clip, near-qualifying list, post link and views entry, estimate labels, statuses `pending`/`approved`/`rejected`, `paid` tile removed, duplicate post blocked by DB constraint, note names missing views vs missing rate. Earnings screen viewed in a browser | None open in code |
+| R6 Rights and privacy (55%) | Age 18+ check, no-training warning, delete-source route and button, privacy export and account delete, retention and backup scripts, DRAFT `/terms`, `/privacy` and `/takedown` pages with footer links and placeholder contact; pages describe only code behaviour | Legal review, real contact email, takedown procedure, staff media access reason with audit entry, auto-delete later, verify AI provider no-training and retention terms |
+| R7 Admin, jobs, observability (98%) | Admin ops page, job timeout, structured logs with request IDs, error webhook (`KLIPPD_ERROR_WEBHOOK_URL`) with Slack/Discord/raw JSON payloads, Postgres gate script with full suite on PostgreSQL 18, Dockerfile (FFmpeg and caption fonts), prod compose (api, worker, migrate, postgres, Caddy HTTPS), `.env.production.example`, pg_dump backup/restore scripts, `DEPLOY.md` with rollback, trusted proxy CIDRs so rate limits see real client IPs only from Caddy, GitHub Actions CI (SQLite and PostgreSQL) | Set a real error webhook URL. Run Docker/Caddy stack, run CI on GitHub, deploy to a host, Gate F acceptance sign-off |
 | R8 TikTok lane (30%, blocked) | Internal composer fields behind `KLIPPD_FEATURE_TIKTOK_COMPOSER`, `post_options` stored, no live call | TikTok developer app, live post, creator-info fetch, `PULL_FROM_URL`, live privacy and disclosure rules check |
 | R9 Pricing and ledger (25%, on hold) | Usage ledger, hooks, monthly summary endpoint, optional monthly cap | Measurement run for cost per source minute, KES price, free tier size, credit estimate before a job |
 | Quality evaluation gate (70%) | Quality page, `/evaluation` API, seed set, tests | Full measurement run with the usage ledger on (usable-clip rate plus cost per source minute). Licensed videos added by hand |
 | S2 Private campaigns (10%, on hold) | Tables only | Owner campaign routes, source asset upload, member invites, submission review with reasons, UI |
 | S3 Payouts (0%, on hold) | None | Payments partner, escrow, identity, disputes. Needs legal advice first |
 
+**Private-beta deployment work (2026-12-17), per item:**
+
+| Item | Commit | Verified | Not verified |
+| --- | --- | --- | --- |
+| 1 email-validator | `6824302` | Fresh Python 3.14 venv installed `requirements.txt` and imported `app.main` (version 0.1.0) | - |
+| 2 S3 adapter | `6fcfe6b` | 5 tests against local MinIO RELEASE.2026-12-14: put/get/delete, signed URL GET, 32 MB `save_stream` peak memory under 16 MB, cache refresh after outside change and prune to 4 MB, `copy_to_workspace` server-side copy | Real AWS S3 (no keys) |
+| 3 Long audio | `603336d` | 90-minute generated WAV with a fake provider: 6+ MP3 chunks each under 25 MB, timestamps offset and merged | Real transcription provider on 90 minutes |
+| 4 Landing counts | `13b9863` | 1.2M / 480K / 2.4M captions removed from `web/app.js`; landing page viewed in browser | - |
+| 5 Deployment stack | `39579fd` | Bash syntax OK; `backup_postgres.sh` and `restore_postgres.sh` tested on temp PostgreSQL 18 (backup written, restore refuses without `--yes`, restore with `--yes` brings value 42 back); trusted-proxy rate-limit test passes in the suite | Docker image build, compose stack, Caddy HTTPS (Docker not installed here); real EC2 and AWS S3 |
+| 6 GitHub Actions CI | `ecdd367` | Workflow file: SQLite job and PostgreSQL 16 service job, `alembic upgrade head`, full pytest | Not run on GitHub yet |
+| 7 Error webhook | `41c235a` | Tests for Slack (`text`), Discord (`content`) and raw JSON payloads; non-2xx responses logged | Not sent to a real Slack or Discord webhook |
+| 8 Legal drafts | `aae7f4e` | `/terms`, `/privacy`, `/takedown` routes, DRAFT banner, placeholder `contact@example.com`, favicon; route tests pass; pages viewed at desktop and mobile | Legal review, real contact email and takedown procedure |
+| 9 Screens | `dec6a7d` | 34 screenshots at 1440x950 and 390x844 in Chromium via Playwright on seeded data: landing, sign in, sign up, legal, projects, project, clip, campaigns, earnings, connections, analytics, quality, publishing, settings, admin; no horizontal overflow; video preview loaded (readyState 4, 1080x1920); earnings note and legal favicon fixed | Real upload, transcode and publish flows |
+
+**Tests run on 2026-12-17:**
+
+* SQLite: 109 collected, 104 passed, 5 skipped (MinIO tests need env), exit 0.
+* PostgreSQL 18 through `test_postgres.sh`: 104 passed, 5 skipped, exit 0.
+* MinIO S3 tests with env: 5 passed.
+* `node --check web/app.js` OK. Fresh venv import OK.
+* Not run: Docker build, compose stack, Caddy HTTPS, GitHub Actions jobs, real AWS S3, live Slack/Discord webhook, real transcription provider.
+
 Other open items that do not belong to one sprint:
 
 1. Version control is in place since 2026-12-17: repo pushed to
    `https://github.com/iamkn1ght/Klippd` (branch `main`).
-2. No deployment, host, CI or runbook.
-3. UI changes from 2026-12-15 and 2026-12-16 were checked by code review and
-   `node --check` only, not in a browser.
-4. No live test of Google Drive, YouTube API, S3 or MinIO, real transcription,
-   TikTok or YouTube publishing.
+2. Deployment config, CI workflow, backup/restore and runbook are in the repo.
+   Not verified: Docker image, compose stack, Caddy HTTPS, GitHub Actions run and
+   a live EC2/S3 deploy. No host yet.
+3. UI was viewed in a browser on 2026-12-17 at 1440x950 and 390x844 on seeded
+   data. No horizontal overflow. Not viewed: real upload, transcode and publish flows.
+4. Live tests: S3 adapter tested against local MinIO (including signed URLs and
+   `copy_to_workspace`); backup/restore tested on temp PostgreSQL 18. Not live
+   tested: Google Drive, YouTube API, AWS S3, real transcription, TikTok or
+   YouTube publishing.
 5. Stock photo licences in `web/img/` have no record.
 6. After release: billing, scheduling calendar, team invites, more platforms.
 
