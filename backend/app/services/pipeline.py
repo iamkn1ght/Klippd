@@ -43,6 +43,7 @@ from ..providers.transcription import (
     ProviderNotConfigured,
     TranscriptionError,
     get_transcription_provider,
+    transcribe_audio,
 )
 from ..storage import StorageError, get_storage
 from .imports import import_url_to_asset
@@ -219,9 +220,13 @@ def handle_extract_audio(db: Session, job: ProcessingJob) -> dict:
             extract_audio(storage.local_path(source_asset.storage_key), destination)
         except MediaError as exc:
             raise _handle_media_errors("Audio extraction failed", exc) from exc
-        data = destination.read_bytes()
+        with open(destination, "rb") as handle:
+            written = storage.save_stream(
+                audio_key,
+                handle,
+                max_bytes=max(get_settings().max_upload_mb, 512) * 1024 * 1024,
+            )
 
-    storage.save_bytes(audio_key, data)
     audio_asset = Asset(
         workspace_id=asset.workspace_id,
         project_id=asset.project_id,
@@ -229,7 +234,7 @@ def handle_extract_audio(db: Session, job: ProcessingJob) -> dict:
         storage_key=audio_key,
         original_filename=f"{Path(asset.original_filename or 'audio').stem}.wav",
         mime_type="audio/wav",
-        file_size=len(data),
+        file_size=written,
         duration_ms=asset.duration_ms,
         processing_status=ASSET_READY,
     )
@@ -249,7 +254,7 @@ def handle_extract_audio(db: Session, job: ProcessingJob) -> dict:
         payload={"asset_id": asset.id, "audio_asset_id": audio_asset.id},
         idempotency_key=f"transcribe:{asset.id}",
     )
-    return {"audio_asset_id": audio_asset.id, "size": len(data)}
+    return {"audio_asset_id": audio_asset.id, "size": written}
 
 
 def handle_transcribe(db: Session, job: ProcessingJob) -> dict:
@@ -263,7 +268,8 @@ def handle_transcribe(db: Session, job: ProcessingJob) -> dict:
     try:
         provider = get_transcription_provider(settings)
         audio_path = get_storage().local_path(audio_asset.storage_key)
-        result = provider.transcribe(audio_path)
+        with tempfile.TemporaryDirectory(dir=settings.work_path) as temp_dir:
+            result = transcribe_audio(provider, audio_path, Path(temp_dir))
     except ProviderNotConfigured as exc:
         _fail_project(db, job, exc.code, exc.message)
         raise JobFailure(exc.code, exc.message) from exc
@@ -271,6 +277,9 @@ def handle_transcribe(db: Session, job: ProcessingJob) -> dict:
         if not exc.retryable:
             _fail_project(db, job, exc.code, exc.message)
         raise JobFailure(exc.code, exc.message, retryable=exc.retryable) from exc
+    except MediaError as exc:
+        _fail_project(db, job, exc.code, exc.message)
+        raise JobFailure(exc.code, exc.message) from exc
 
     transcript = Transcript(
         asset_id=asset.id,

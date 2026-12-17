@@ -138,6 +138,65 @@ def extract_audio(source: Path, destination: Path) -> None:
         raise MediaError("audio_extract_failed", "The audio track is empty.")
 
 
+AUDIO_CHUNK_SECONDS = 900
+MAX_TRANSCRIPTION_CHUNK_BYTES = 25 * 1024 * 1024
+
+
+def probe_audio_ms(path: Path) -> int:
+    """Read the duration of an audio file in milliseconds."""
+    settings = get_settings()
+    ffprobe = _tool_path(settings.ffprobe_bin)
+    if not path.is_file():
+        raise MediaError("media_missing_file", "The audio file is missing.")
+    result = _run(
+        [
+            ffprobe, "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", str(path),
+        ],
+        timeout=120,
+    )
+    try:
+        return int(float((result.stdout or "").strip()) * 1000)
+    except ValueError as exc:
+        raise MediaError("media_no_duration", "The audio duration could not be read.") from exc
+
+
+def split_audio_chunks(
+    source: Path, out_dir: Path, *, chunk_seconds: int = AUDIO_CHUNK_SECONDS
+) -> list[Path]:
+    """Convert audio to small mono MP3 chunks for speech-to-text.
+
+    A 15-minute chunk at 32 kbps is about 3.6 MB, well under the 25 MB limit.
+    Each chunk starts at zero; the caller adds the offset for each chunk.
+    """
+    settings = get_settings()
+    ffmpeg = _tool_path(settings.ffmpeg_bin)
+    if not source.is_file():
+        raise MediaError("audio_missing", "The extracted audio file is missing.")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pattern = out_dir / "chunk-%03d.mp3"
+    result = _run(
+        [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(source),
+            "-vn", "-ac", "1", "-ar", "16000",
+            "-c:a", "libmp3lame", "-b:a", "32k",
+            "-f", "segment", "-segment_time", str(int(chunk_seconds)),
+            "-reset_timestamps", "1",
+            str(pattern),
+        ]
+    )
+    chunks = sorted(out_dir.glob("chunk-*.mp3"))
+    if result.returncode != 0 or not chunks:
+        detail = (result.stderr or "").strip().splitlines()
+        message = detail[-1] if detail else "unknown error"
+        raise MediaError("audio_split_failed", f"The audio could not be split for transcription: {message}")
+    for chunk in chunks:
+        if chunk.stat().st_size >= MAX_TRANSCRIPTION_CHUNK_BYTES:
+            raise MediaError("audio_chunk_too_large", "An audio chunk is larger than 25 MB.")
+    return chunks
+
+
 @dataclass
 class RenderSpec:
     source: Path
