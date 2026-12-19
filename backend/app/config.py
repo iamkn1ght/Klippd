@@ -104,6 +104,9 @@ class Settings(BaseSettings):
     # Monitoring thresholds.
     worker_stale_after_seconds: int = 120
 
+    # Delete source video, proxy and audio after an editor downloads the export pack.
+    auto_delete_source_after_export: bool = True
+
     # Retention policy. Zero disables a rule.
     retention_days: int = 0
     retention_audit_log_days: int = 365

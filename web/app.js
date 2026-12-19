@@ -850,6 +850,13 @@ async function loadProject(projectId, { first = false } = {}) {
       </div>
     </div>
 
+    ${hasSource ? `
+      <div class="card card-pad" style="margin-bottom:20px" id="source-auto-delete-note">
+        <p class="small muted">${processing.auto_delete_source_after_export
+          ? "Automatic source delete is on. After an editor downloads the export pack, the source video, proxy and audio are deleted to save storage. Rendered clips stay. You can also delete the source now with Delete source file."
+          : "Automatic source delete is off. Source files stay until you delete them with Delete source file."}</p>
+      </div>` : ""}
+
     ${!hasSource && clips.length === 0 ? `
       <div class="card card-pad" style="margin-bottom:22px">
         <h2>1. Upload the source video</h2>

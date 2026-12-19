@@ -137,7 +137,29 @@ def export_pack(
     from ..services import exports as export_service
 
     project = project_service.get_project(db, principal.workspace.id, project_id)
-    data, _info = export_service.build_pack(db, project)
+    data, info = export_service.build_pack(db, project)
+    from .. import audit
+    from ..config import get_settings
+    from ..services import privacy
+
+    settings = get_settings()
+    if (
+        settings.auto_delete_source_after_export
+        and principal.role in {"owner", "admin", "editor"}
+    ):
+        result = privacy.delete_project_source(db, project)
+        if result["assets_removed"]:
+            info["source_deleted"] = True
+            audit.record(
+                db,
+                workspace_id=principal.workspace.id,
+                actor_user_id=principal.user.id,
+                action="project.source_deleted",
+                resource_type="project",
+                resource_id=project.id,
+                metadata={**result, "automatic": True, "reason": "export_pack"},
+            )
+            db.commit()
     filename = f"klippd-pack-{project.id[:8]}.zip"
     return Response(
         content=data,
@@ -309,6 +331,8 @@ def get_processing(
 
 
 def _processing_out(db: Session, project: Project) -> ProcessingOut:
+    from ..config import get_settings
+
     jobs = project_jobs(db, project.id)
     return ProcessingOut(
         project_id=project.id,
@@ -316,6 +340,7 @@ def _processing_out(db: Session, project: Project) -> ProcessingOut:
         stages=[JobOut.model_validate(job) for job in jobs],
         error_code=project.error_code,
         error_message=project.error_message,
+        auto_delete_source_after_export=get_settings().auto_delete_source_after_export,
     )
 
 
