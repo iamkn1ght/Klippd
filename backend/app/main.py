@@ -104,13 +104,22 @@ def create_app() -> FastAPI:
     )
 
     if settings.cors_origin_list:
+        # Sessions use the Authorization: Bearer header (no cookies), so the
+        # web app on Vercel can call this API directly with credentials off.
         app.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origin_list,
-            allow_credentials=True,
-            allow_methods=["*"],
-            allow_headers=["*"],
-            expose_headers=["Content-Disposition"],
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+            expose_headers=[
+                "Content-Disposition",
+                "Retry-After",
+                "X-RateLimit-Limit",
+                "X-RateLimit-Window",
+                "X-Request-ID",
+            ],
+            max_age=600,
         )
 
     @app.middleware("http")
