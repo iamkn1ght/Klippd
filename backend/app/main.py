@@ -20,6 +20,7 @@ from .api import (
     analytics,
     auth,
     campaigns,
+    contact,
     clips,
     earnings,
     imports,
@@ -151,6 +152,7 @@ def create_app() -> FastAPI:
         system,
         admin,
         campaigns,
+        contact,
         imports,
         earnings,
         quality,
@@ -200,7 +202,7 @@ def create_app() -> FastAPI:
 
     web_dir: Path = settings.web_path
     legal_dir = web_dir / "legal"
-    for legal_name in ("terms", "privacy", "takedown"):
+    for legal_name in ("terms", "privacy", "takedown", "contact"):
         legal_file = legal_dir / f"{legal_name}.html"
         if legal_file.is_file():
             def _legal_page(path: Path = legal_file) -> FileResponse:

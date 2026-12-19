@@ -15,9 +15,22 @@ from ..constants import JOB_FAILED, JOB_PENDING, JOB_RETRYING, JOB_RUNNING
 from ..db import get_db, utcnow
 from ..deps import current_staff
 from ..errors import bad_request, not_found
-from ..models import ProcessingJob, User, Workspace, WorkspaceMember
+from ..models import ContactRequest, ProcessingJob, User, Workspace, WorkspaceMember
 from ..monitoring import system_status
-from ..schemas import AdminJobOut, AdminUserOut, StaffPatchIn
+from ..schemas import (
+    AdminContactOut,
+    AdminContactPatchIn,
+    AdminJobOut,
+    AdminStaffMediaAccessOut,
+    AdminUserOut,
+    ReverseSuspensionIn,
+    StaffMediaAccessIn,
+    StaffMediaAccessOut,
+    StaffPatchIn,
+    SuspendTargetIn,
+    SuspensionOut,
+)
+from ..services import contact as contact_service
 from ..services.assets import storage_status
 
 router = APIRouter()
@@ -76,6 +89,10 @@ def admin_status(
             "storage": storage_status(db),
             "stuck_jobs": [_admin_job(db, job).model_dump(mode="json") for job in stuck],
             "failed_jobs": [_admin_job(db, job).model_dump(mode="json") for job in failed],
+            "staff_media_access": [
+                AdminStaffMediaAccessOut(**item).model_dump(mode="json")
+                for item in contact_service.list_staff_media_access(db, limit=25)
+            ],
         }
     )
     return status
@@ -175,6 +192,90 @@ def admin_set_staff(
         created_at=user.created_at,
         workspaces=int(count or 0),
     )
+
+
+@router.get("/admin/contact-requests", response_model=list[AdminContactOut])
+def admin_contact_requests(
+    type_filter: str | None = Query(default=None, alias="type", max_length=20),
+    status: str | None = Query(default=None, max_length=20),
+    q: str | None = Query(default=None, max_length=120),
+    limit: int = Query(default=100, ge=1, le=200),
+    _: User = Depends(current_staff),
+    db: Session = Depends(get_db),
+) -> list[AdminContactOut]:
+    rows = contact_service.list_requests(
+        db, type_filter=type_filter, status=status, q=q, limit=limit
+    )
+    return [AdminContactOut(**contact_service.serialize_admin_request(db, row)) for row in rows]
+
+
+@router.get("/admin/contact-requests/{request_id}", response_model=AdminContactOut)
+def admin_contact_request_detail(
+    request_id: str,
+    _: User = Depends(current_staff),
+    db: Session = Depends(get_db),
+) -> AdminContactOut:
+    row = db.get(ContactRequest, request_id)
+    if row is None:
+        raise not_found("Contact request")
+    return AdminContactOut(**contact_service.serialize_admin_request(db, row))
+
+
+@router.patch("/admin/contact-requests/{request_id}", response_model=AdminContactOut)
+def admin_patch_contact_request(
+    request_id: str,
+    payload: AdminContactPatchIn,
+    staff: User = Depends(current_staff),
+    db: Session = Depends(get_db),
+) -> AdminContactOut:
+    row = db.get(ContactRequest, request_id)
+    if row is None:
+        raise not_found("Contact request")
+    row = contact_service.update_request(db, row, staff, payload)
+    return AdminContactOut(**contact_service.serialize_admin_request(db, row))
+
+
+@router.post("/admin/contact-requests/{request_id}/suspend", response_model=SuspensionOut)
+def admin_suspend_for_request(
+    request_id: str,
+    payload: SuspendTargetIn,
+    staff: User = Depends(current_staff),
+    db: Session = Depends(get_db),
+) -> SuspensionOut:
+    row = db.get(ContactRequest, request_id)
+    if row is None:
+        raise not_found("Contact request")
+    data = contact_service.suspend_target(
+        db, row, staff, payload.target_type, payload.target_id, payload.reason
+    )
+    return SuspensionOut(**data)
+
+
+@router.post("/admin/contact-requests/{request_id}/reverse-suspension", response_model=SuspensionOut)
+def admin_reverse_suspension_for_request(
+    request_id: str,
+    payload: ReverseSuspensionIn,
+    staff: User = Depends(current_staff),
+    db: Session = Depends(get_db),
+) -> SuspensionOut:
+    row = db.get(ContactRequest, request_id)
+    if row is None:
+        raise not_found("Contact request")
+    data = contact_service.reverse_suspension(
+        db, row, staff, payload.target_type, payload.target_id, payload.reason
+    )
+    return SuspensionOut(**data)
+
+
+@router.post("/admin/assets/{asset_id}/access", response_model=StaffMediaAccessOut)
+def admin_staff_media_access(
+    asset_id: str,
+    payload: StaffMediaAccessIn,
+    staff: User = Depends(current_staff),
+    db: Session = Depends(get_db),
+) -> StaffMediaAccessOut:
+    data = contact_service.staff_media_access(db, staff, asset_id, payload.reason)
+    return StaffMediaAccessOut(**data)
 
 
 _ = (JOB_RETRYING,)

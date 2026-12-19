@@ -34,6 +34,7 @@ PUBLISH_PATHS = (
     "/publish-confirmations",
     "/social-posts/",
 )
+CONTACT_PATHS = ("/api/v1/contact/requests", "/api/v1/contact/requests/lookup")
 EXEMPT_PATHS = ("/health", "/api/docs", "/api/openapi.json", "/", "/styles.css", "/app.js")
 
 
@@ -82,6 +83,8 @@ def limit_for(path: str) -> tuple[str, Limit]:
         return "upload", Limit(settings.rate_limit_upload_requests, settings.rate_limit_upload_window_seconds)
     if any(part in path for part in PUBLISH_PATHS):
         return "publish", Limit(settings.rate_limit_publish_requests, settings.rate_limit_publish_window_seconds)
+    if path in CONTACT_PATHS:
+        return "contact", Limit(settings.rate_limit_contact_requests, settings.rate_limit_contact_window_seconds)
     return "default", Limit(settings.rate_limit_requests, settings.rate_limit_window_seconds)
 
 

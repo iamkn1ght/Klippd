@@ -27,6 +27,7 @@ def _config_checks(config: dict) -> None:
     assert destinations["/terms"] == "/legal/terms.html"
     assert destinations["/privacy"] == "/legal/privacy.html"
     assert destinations["/takedown"] == "/legal/takedown.html"
+    assert destinations["/contact"] == "/legal/contact.html"
 
 
 def test_vercel_config_is_static_with_security_and_cache_rules():

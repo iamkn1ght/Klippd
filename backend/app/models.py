@@ -109,6 +109,9 @@ class Project(IdMixin, TimestampMixin, Base):
     error_message: Mapped[str | None] = mapped_column(Text)
     settings_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set by staff when a takedown or safety review suspends the whole project.
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspension_reason: Mapped[str | None] = mapped_column(Text)
 
     assets: Mapped[list["Asset"]] = relationship(back_populates="project", cascade="all, delete-orphan")
 
@@ -396,6 +399,9 @@ class Clip(IdMixin, TimestampMixin, Base):
     rejection_reason: Mapped[str | None] = mapped_column(Text)
     error_message: Mapped[str | None] = mapped_column(Text)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set by staff when a takedown or safety review suspends this clip.
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspension_reason: Mapped[str | None] = mapped_column(Text)
 
     versions: Mapped[list["EditVersion"]] = relationship(
         back_populates="clip", cascade="all, delete-orphan", order_by="EditVersion.version_number"
@@ -683,6 +689,44 @@ class EvaluationRating(IdMixin, Base):
     usable: Mapped[bool] = mapped_column(Boolean, nullable=False)
     note: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ContactRequest(IdMixin, TimestampMixin, Base):
+    """Public contact, privacy or takedown request. Never exposes reply contact publicly."""
+
+    __tablename__ = "contact_requests"
+
+    reference: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    request_type: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="new", nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    reply_contact: Mapped[str] = mapped_column(String(320), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    content_ref: Mapped[str | None] = mapped_column(String(1000))
+    content_relationship: Mapped[str | None] = mapped_column("relationship", Text)
+    good_faith: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    signature: Mapped[str | None] = mapped_column(String(200))
+    handled_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    staff_notes: Mapped[str | None] = mapped_column(Text)
+    resolution_note: Mapped[str | None] = mapped_column(Text)
+
+    events: Mapped[list["ContactRequestEvent"]] = relationship(
+        back_populates="request", cascade="all, delete-orphan", order_by="ContactRequestEvent.created_at"
+    )
+
+
+class ContactRequestEvent(IdMixin, Base):
+    __tablename__ = "contact_request_events"
+
+    request_id: Mapped[str] = mapped_column(
+        ForeignKey("contact_requests.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actor_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(80), nullable=False)
+    details_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    request: Mapped[ContactRequest] = relationship(back_populates="events")
 
 
 class AuditLog(IdMixin, Base):

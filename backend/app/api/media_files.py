@@ -160,6 +160,9 @@ def download_asset(asset_id: str, token: str, db: Session = Depends(get_db)) -> 
     asset = db.get(Asset, asset_id)
     if asset is None or asset.deleted_at is not None:
         raise not_found("Asset")
+    from ..services import contact as contact_service
+
+    contact_service.ensure_asset_downloadable(db, asset)
     storage = get_storage()
     if not storage.exists(asset.storage_key):
         raise not_found("Asset file")
@@ -180,8 +183,10 @@ def asset_download_url(
     if asset is None or asset.deleted_at is not None:
         raise not_found("Asset")
     from ..deps import workspace_for
+    from ..services import contact as contact_service
 
     workspace_for(db, user, asset.workspace_id)
+    contact_service.ensure_asset_downloadable(db, asset)
     url, expires_at = asset_service.sign_download(asset)
     return {"url": url, "expires_at": expires_at}
 

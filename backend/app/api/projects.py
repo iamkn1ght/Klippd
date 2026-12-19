@@ -137,6 +137,11 @@ def export_pack(
     from ..services import exports as export_service
 
     project = project_service.get_project(db, principal.workspace.id, project_id)
+    from ..services import contact as contact_service
+
+    suspended_reason = contact_service.project_suspension_reason(project)
+    if suspended_reason:
+        raise contact_service.suspension_error(suspended_reason)
     data, info = export_service.build_pack(db, project)
     from .. import audit
     from ..config import get_settings

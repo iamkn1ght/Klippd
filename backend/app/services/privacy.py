@@ -25,6 +25,8 @@ from ..models import (
     AuditLog,
     Clip,
     ClipCandidate,
+    ContactRequest,
+    ContactRequestEvent,
     EditVersion,
     ProcessingJob,
     Project,
@@ -452,6 +454,17 @@ def apply_retention(db: Session, *, dry_run: bool = True) -> dict[str, Any]:
                 db.delete(row)
             db.commit()
 
+    if settings.contact_retention_days > 0:
+        cutoff = now - timedelta(days=settings.contact_retention_days)
+        stale_requests = list(
+            db.scalars(select(ContactRequest).where(ContactRequest.created_at < cutoff))
+        )
+        result["deleted"]["contact_requests"] = len(stale_requests)
+        if not dry_run:
+            for row in stale_requests:
+                db.delete(row)
+            db.commit()
+
     expired_uploads = list(
         db.scalars(
             select(Upload).where(
@@ -484,6 +497,7 @@ def apply_retention(db: Session, *, dry_run: bool = True) -> dict[str, Any]:
     result["retention_days"] = settings.retention_days
     result["retention_job_days"] = settings.retention_job_days
     result["retention_audit_log_days"] = settings.retention_audit_log_days
+    result["contact_retention_days"] = settings.contact_retention_days
     return result
 
 

@@ -53,7 +53,7 @@ function badge(status) {
   const map = {
     approved: "ok", published: "ok", succeeded: "ok", ready: "ok", completed: "ok", paid: "ok",
     accepted: "ok", connected: "ok", queued: "live", scheduled: "live", publishing: "live",
-    running: "live", submitting: "live", submitted: "live", importing: "live", analysing: "live",
+    actioned: "ok", in_review: "warn", running: "live", submitting: "live", submitted: "live", importing: "live", analysing: "live",
     generating_clips: "live", processing: "warn", awaiting_platform_action: "warn",
     retrying: "warn", ready_for_review: "warn", partially_approved: "warn",
     outcome_unknown: "warn", failed: "bad", publish_failed: "bad", rejected: "bad",
@@ -581,6 +581,7 @@ function landingView() {
           <a href="/terms">Terms (draft)</a>
           <a href="/privacy">Privacy (draft)</a>
           <a href="/takedown">Takedown (draft)</a>
+          <a href="/contact">Contact</a>
         </div>
       </div>
       <div class="lg-container lg-footer-base">
@@ -2036,9 +2037,9 @@ async function adminView() {
       <div>
         <div class="eyebrow">Staff only</div>
         <h1>Operations</h1>
-        <p class="sub">Queue depth, workers, failed and stuck jobs, and user lookup. Normal users never see this page.</p>
+        <p class="sub">Queue depth, workers, failed and stuck jobs, contact inbox, media access log and user lookup. Normal users never see this page.</p>
       </div>
-      <div class="page-actions"><span class="badge ${status.status === "ok" ? "ok" : "warn"}">${esc(status.status)}</span><button class="btn ghost" id="admin-refresh">Refresh</button></div>
+      <div class="page-actions"><a class="btn ghost" href="#/admin/contact-requests">Contact inbox</a><span class="badge ${status.status === "ok" ? "ok" : "warn"}">${esc(status.status)}</span><button class="btn ghost" id="admin-refresh">Refresh</button></div>
     </div>
 
     ${status.storage?.warning ? `
@@ -2089,6 +2090,32 @@ async function adminView() {
       </div>
     </div>
 
+    <div class="grid two" style="margin-top:24px">
+      <div class="card card-pad">
+        <h2>Staff media access</h2>
+        <p class="small muted" style="margin:6px 0 12px">Staff must type a reason before opening a user's media. The reason is stored in the audit log and shown below.</p>
+        <form id="admin-media-form" class="stack">
+          <div class="field"><label for="admin-media-asset">Asset id</label><input class="input" id="admin-media-asset" required placeholder="Asset id" /></div>
+          <div class="field"><label for="admin-media-reason">Reason</label><input class="input" id="admin-media-reason" required minlength="2" maxlength="1000" placeholder="Why you need to open this media" /></div>
+          <button class="btn small" type="submit">Open media with reason</button>
+        </form>
+        <div id="admin-media-result" class="small" style="margin-top:10px"></div>
+        <div style="margin-top:14px">
+          ${(status.staff_media_access || []).length === 0 ? `<p class="small muted">No staff media access recorded.</p>` : status.staff_media_access.map((item) => `
+            <div class="row small" style="border-bottom:1px dashed var(--line);padding:8px 0">
+              <div style="flex:3"><strong>${esc(item.actor_name || item.actor_user_id || "staff")}</strong><div class="tiny muted">${esc(item.asset_id || "")} · ${fmtDate(item.created_at)}</div></div>
+              <div class="tiny" style="flex:2">${esc(item.reason || "")}</div>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <div class="card card-pad">
+        <h2>Contact inbox summary</h2>
+        <p class="small muted" style="margin:8px 0 14px">Public takedown, privacy and general requests. Names, reply contacts and descriptions stay private to staff.</p>
+        <a class="btn small" href="#/admin/contact-requests">Open contact inbox</a>
+      </div>
+    </div>
+
     <div class="card" style="margin-top:24px">
       <h2 style="padding:20px 20px 0">Recent jobs</h2>
       <table style="margin-top:12px"><thead><tr><th>Type</th><th>Status</th><th>Workspace</th><th>Created</th><th></th></tr></thead><tbody>
@@ -2105,6 +2132,23 @@ async function adminView() {
 
   mount(content, "#/admin");
   document.getElementById("admin-refresh").addEventListener("click", adminView);
+  document.getElementById("admin-media-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const assetId = document.getElementById("admin-media-asset").value.trim();
+    const reason = document.getElementById("admin-media-reason").value.trim();
+    try {
+      const result = await api(`/admin/assets/${encodeURIComponent(assetId)}/access`, { method: "POST", body: { reason } });
+      const box = document.getElementById("admin-media-result");
+      box.replaceChildren();
+      const link = document.createElement("a");
+      link.href = result.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Open signed media link";
+      box.appendChild(link);
+      toast("Access recorded in the audit log.", "ok");
+    } catch (error) { toast(error.message, "err"); }
+  });
   document.querySelectorAll("[data-admin-retry]").forEach((button) => button.addEventListener("click", async () => {
     try {
       await api(`/admin/jobs/${button.dataset.adminRetry}/retry`, { method: "POST" });
@@ -2135,6 +2179,197 @@ async function adminView() {
   };
   document.getElementById("admin-user-search").addEventListener("click", search);
   document.getElementById("admin-user-q").addEventListener("keydown", (event) => { if (event.key === "Enter") search(); });
+}
+
+/* ------------------------------------------------------- admin contact inbox */
+async function adminContactRequestsView(requestId) {
+  stopPoll();
+  if (!state.me?.is_staff) { location.hash = "#/projects"; return; }
+
+  if (requestId) {
+    let item;
+    try {
+      item = await api(`/admin/contact-requests/${encodeURIComponent(requestId)}`);
+    } catch (error) {
+      app.innerHTML = shell(`<div class="empty"><strong>Request not found</strong>${esc(error.message)}</div>`, "#/admin");
+      document.getElementById("signout")?.addEventListener("click", () => signOut());
+      return;
+    }
+    const statuses = ["new", "in_review", "actioned", "rejected", "closed"];
+    const content = `
+      <div class="page-head">
+        <div>
+          <div class="eyebrow"><a href="#/admin/contact-requests" style="text-decoration:none">← Contact inbox</a></div>
+          <h1>${esc(item.reference)}</h1>
+          <p class="sub">${esc(item.type)} · received ${fmtDate(item.created_at)} · updated ${fmtDate(item.updated_at)}</p>
+        </div>
+        <div class="page-actions">${badge(item.status)}<a class="btn ghost" href="#/admin">Operations</a></div>
+      </div>
+
+      <div class="grid two">
+        <div class="card card-pad">
+          <h2>Request details</h2>
+          <div class="stack small" style="margin-top:12px">
+            <div><strong>Name</strong><div>${esc(item.name)}</div></div>
+            <div><strong>Reply contact (private)</strong><div>${esc(item.reply_contact)}</div></div>
+            <div><strong>Description</strong><div style="white-space:pre-wrap">${esc(item.description)}</div></div>
+            ${item.content_link_or_clip_id ? `<div><strong>Content link or clip id</strong><div>${esc(item.content_link_or_clip_id)}</div></div>` : ""}
+            ${item.relationship ? `<div><strong>Relationship to content</strong><div style="white-space:pre-wrap">${esc(item.relationship)}</div></div>` : ""}
+            ${item.type === "takedown" ? `<div><strong>Good-faith statement</strong><div>${item.good_faith ? "Confirmed" : "Not confirmed"}</div></div><div><strong>Typed signature</strong><div>${esc(item.signature || "")}</div></div>` : ""}
+            <div><strong>Handled by</strong><div>${esc(item.handled_by_name || "Unassigned")}</div></div>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <h2>Handle request</h2>
+          <form id="cr-update" class="stack" style="margin-top:12px">
+            <div class="field"><label for="cr-status">Status</label>
+              <select class="select" id="cr-status">${statuses.map((status) => `<option value="${status}" ${item.status === status ? "selected" : ""}>${status.replaceAll("_", " ")}</option>`).join("")}</select>
+            </div>
+            <div class="field"><label for="cr-staff-notes">Staff notes (private)</label><textarea class="textarea" id="cr-staff-notes" maxlength="5000">${esc(item.staff_notes || "")}</textarea></div>
+            <div class="field"><label for="cr-resolution">Resolution note (public status lookup)</label><textarea class="textarea" id="cr-resolution" maxlength="5000">${esc(item.resolution_note || "")}</textarea></div>
+            <button class="btn primary" type="submit">Save changes</button>
+          </form>
+
+          <div class="divider"></div>
+          <h3>Suspend content</h3>
+          <p class="tiny muted" style="margin:6px 0 10px">A suspended clip or project cannot be downloaded or published. The reason is recorded in the audit log.</p>
+          <form id="cr-suspend" class="stack">
+            <div class="row">
+              <div class="field"><label for="cr-target-type">Type</label><select class="select" id="cr-target-type"><option value="clip">Clip</option><option value="project">Project</option></select></div>
+              <div class="field"><label for="cr-target-id">Target id</label><input class="input" id="cr-target-id" value="${esc(item.content_link_or_clip_id || "")}" required /></div>
+            </div>
+            <div class="field"><label for="cr-suspend-reason">Reason</label><input class="input" id="cr-suspend-reason" required minlength="2" maxlength="1000" /></div>
+            <button class="btn danger" type="submit">Suspend now</button>
+          </form>
+          <div class="divider"></div>
+          <h3>Reverse suspension</h3>
+          <form id="cr-reverse" class="stack" style="margin-top:8px">
+            <div class="row">
+              <div class="field"><label for="cr-reverse-type">Type</label><select class="select" id="cr-reverse-type"><option value="clip">Clip</option><option value="project">Project</option></select></div>
+              <div class="field"><label for="cr-reverse-id">Target id</label><input class="input" id="cr-reverse-id" value="${esc(item.content_link_or_clip_id || "")}" required /></div>
+            </div>
+            <div class="field"><label for="cr-reverse-reason">Reason (optional)</label><input class="input" id="cr-reverse-reason" maxlength="1000" /></div>
+            <button class="btn ghost" type="submit">Reverse suspension</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:24px">
+        <h2 style="padding:20px 20px 0">Audit history</h2>
+        <table style="margin-top:12px"><thead><tr><th>Action</th><th>By</th><th>Details</th><th>When</th></tr></thead><tbody>
+          ${item.events.map((event) => `
+            <tr>
+              <td>${esc(event.action.replaceAll("_", " ").replaceAll(".", " · "))}</td>
+              <td class="tiny">${esc(event.actor_name || "Public")}</td>
+              <td class="tiny" style="white-space:pre-wrap">${esc(JSON.stringify(event.details || {}))}</td>
+              <td class="tiny">${fmtDate(event.created_at)}</td>
+            </tr>`).join("")}
+        </tbody></table>
+      </div>`;
+
+    mount(content, "#/admin");
+    document.getElementById("cr-update").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await api(`/admin/contact-requests/${encodeURIComponent(item.id)}`, {
+          method: "PATCH",
+          body: {
+            status: document.getElementById("cr-status").value,
+            staff_notes: document.getElementById("cr-staff-notes").value,
+            resolution_note: document.getElementById("cr-resolution").value,
+          },
+        });
+        toast("Request updated.", "ok");
+        adminContactRequestsView(item.id);
+      } catch (error) { toast(error.message, "err"); }
+    });
+    document.getElementById("cr-suspend").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await api(`/admin/contact-requests/${encodeURIComponent(item.id)}/suspend`, {
+          method: "POST",
+          body: {
+            target_type: document.getElementById("cr-target-type").value,
+            target_id: document.getElementById("cr-target-id").value.trim(),
+            reason: document.getElementById("cr-suspend-reason").value.trim(),
+          },
+        });
+        toast("Content suspended and reason recorded.", "ok");
+        adminContactRequestsView(item.id);
+      } catch (error) { toast(error.message, "err"); }
+    });
+    document.getElementById("cr-reverse").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await api(`/admin/contact-requests/${encodeURIComponent(item.id)}/reverse-suspension`, {
+          method: "POST",
+          body: {
+            target_type: document.getElementById("cr-reverse-type").value,
+            target_id: document.getElementById("cr-reverse-id").value.trim(),
+            reason: document.getElementById("cr-reverse-reason").value.trim() || null,
+          },
+        });
+        toast("Suspension reversed.", "ok");
+        adminContactRequestsView(item.id);
+      } catch (error) { toast(error.message, "err"); }
+    });
+    return;
+  }
+
+  const filters = window.__contactFilters || { type: "", status: "", q: "" };
+  const params = new URLSearchParams();
+  if (filters.type) params.set("type", filters.type);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.q) params.set("q", filters.q);
+  const rows = await api(`/admin/contact-requests${params.toString() ? `?${params}` : ""}`);
+  const content = `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow"><a href="#/admin" style="text-decoration:none">← Operations</a></div>
+        <h1>Contact inbox</h1>
+        <p class="sub">Takedown, privacy and general requests. Names, reply contacts and descriptions are visible to staff only and shown as plain text.</p>
+      </div>
+      <div class="page-actions"><button class="btn ghost" id="cr-refresh">Refresh</button></div>
+    </div>
+
+    <form id="cr-filters" class="card card-pad row" style="margin-bottom:18px;align-items:flex-end">
+      <div class="field" style="flex:1"><label for="cr-filter-type">Type</label><select class="select" id="cr-filter-type">
+        ${["", "takedown", "privacy", "general"].map((value) => `<option value="${value}" ${filters.type === value ? "selected" : ""}>${value ? value : "All types"}</option>`).join("")}
+      </select></div>
+      <div class="field" style="flex:1"><label for="cr-filter-status">Status</label><select class="select" id="cr-filter-status">
+        ${["", "new", "in_review", "actioned", "rejected", "closed"].map((value) => `<option value="${value}" ${filters.status === value ? "selected" : ""}>${value ? value.replaceAll("_", " ") : "All statuses"}</option>`).join("")}
+      </select></div>
+      <div class="field" style="flex:2"><label for="cr-filter-q">Search</label><input class="input" id="cr-filter-q" value="${esc(filters.q)}" placeholder="Reference, name or contact" /></div>
+      <button class="btn small" type="submit">Apply filters</button>
+    </form>
+
+    <div class="card">
+      ${rows.length === 0 ? `<div class="empty"><strong>No requests</strong>No contact requests match these filters.</div>` : `
+        <table><thead><tr><th>Reference</th><th>Type</th><th>Status</th><th>Name</th><th>Reply contact</th><th>Received</th></tr></thead><tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td><a href="#/admin/contact-requests/${esc(row.id)}">${esc(row.reference)}</a></td>
+              <td>${esc(row.type)}</td>
+              <td>${badge(row.status)}</td>
+              <td>${esc(row.name)}</td>
+              <td class="tiny">${esc(row.reply_contact)}</td>
+              <td class="tiny">${fmtDate(row.created_at)}</td>
+            </tr>`).join("")}
+        </tbody></table>`}
+    </div>`;
+
+  mount(content, "#/admin");
+  document.getElementById("cr-refresh").addEventListener("click", () => adminContactRequestsView());
+  document.getElementById("cr-filters").addEventListener("submit", (event) => {
+    event.preventDefault();
+    window.__contactFilters = {
+      type: document.getElementById("cr-filter-type").value,
+      status: document.getElementById("cr-filter-status").value,
+      q: document.getElementById("cr-filter-q").value.trim(),
+    };
+    adminContactRequestsView();
+  });
 }
 
 /* ---------------------------------------------------------------- campaigns */
@@ -2586,7 +2821,7 @@ async function render() {
     return;
   }
   const hash = location.hash.replace(/^#/, "") || "/projects";
-  const [section, id] = hash.split("/").filter(Boolean);
+  const [section, id, sub] = hash.split("/").filter(Boolean);
   if (!section || section === "signin" || section === "signup") { location.hash = "#/projects"; return; }
   const pageMeta = PAGE_META[section];
   setMeta(pageMeta
@@ -2603,6 +2838,7 @@ async function render() {
     else if (section === "analytics") await analyticsView();
     else if (section === "quality") await qualityView();
     else if (section === "settings") await settingsView();
+    else if (section === "admin" && id === "contact-requests") await adminContactRequestsView(sub);
     else if (section === "admin") await adminView();
     else { location.hash = "#/projects"; }
   } catch (error) {
