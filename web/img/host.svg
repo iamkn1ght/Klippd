@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 648" role="img" aria-label="Illustration of a podcast host at a microphone">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#191512"/><stop offset="0.55" stop-color="#0d0c0b"/><stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e85002" stop-opacity="0.5"/><stop offset="1" stop-color="#e85002" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9a77c"/><stop offset="1" stop-color="#8e5d3d"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="648" fill="url(#bg)"/>
+  <circle cx="880" cy="250" r="330" fill="url(#glow)"/>
+  <g stroke="#2b2622" stroke-width="1" opacity="0.8">
+    <path d="M0 520h1200M0 560h1200M120 0v648M1080 0v648"/>
+  </g>
+  <rect x="64" y="58" width="176" height="40" rx="20" fill="#1f1b18" stroke="#3a322b"/>
+  <circle cx="90" cy="78" r="6" fill="#e85002"/>
+  <text x="108" y="84" fill="#f3eee8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" letter-spacing="2">ON AIR</text>
+  <g>
+    <path d="M296 648c8-118 62-206 150-238l-6-78 42-12 20 88c36 18 63 46 82 84l72 156z" fill="#211d1a"/>
+    <path d="M438 386l52 108 58-42 30 196h-150z" fill="#e85002" opacity="0.9"/>
+    <ellipse cx="495" cy="272" rx="78" ry="96" fill="url(#skin)"/>
+    <path d="M416 262c-4-86 42-132 105-122 47 8 68 52 58 114-24-38-58-56-104-54-24 1-42 23-59 62z" fill="#1b1512"/>
+    <path d="M455 288c10 64 24 104 42 120 18-18 32-58 40-118-26 18-54 18-82-2z" fill="#7a4b31" opacity="0.55"/>
+    <circle cx="464" cy="266" r="7" fill="#17110e"/><circle cx="526" cy="266" r="7" fill="#17110e"/>
+    <path d="M466 322c18 14 38 14 56 0" fill="none" stroke="#4d2c1d" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g>
+    <rect x="676" y="160" width="52" height="168" rx="26" fill="#2a2521" stroke="#4a4038" stroke-width="3"/>
+    <g stroke="#6c5f53" stroke-width="3">
+      <path d="M686 184h32M686 200h32M686 216h32M686 232h32M686 248h32M686 264h32M686 280h32M686 296h32"/>
+    </g>
+    <rect x="674" y="322" width="56" height="18" rx="8" fill="#e85002"/>
+    <path d="M702 340v212" stroke="#4a4038" stroke-width="9" stroke-linecap="round"/>
+    <path d="M702 550l-130 98M702 550l130 98" stroke="#3a322b" stroke-width="8" stroke-linecap="round"/>
+    <path d="M638 396c-96 8-144 52-168 118" fill="none" stroke="#e85002" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+    <path d="M766 396c96 8 144 52 168 118" fill="none" stroke="#e85002" stroke-width="5" stroke-linecap="round" opacity="0.75"/>
+  </g>
+  <g fill="#e85002" opacity="0.9">
+    <rect x="960" y="462" width="7" height="42" rx="3.5"/><rect x="978" y="438" width="7" height="90" rx="3.5"/>
+    <rect x="996" y="418" width="7" height="130" rx="3.5"/><rect x="1014" y="446" width="7" height="74" rx="3.5"/>
+    <rect x="1032" y="472" width="7" height="22" rx="3.5"/><rect x="1050" y="430" width="7" height="106" rx="3.5"/>
+    <rect x="1068" y="458" width="7" height="50" rx="3.5"/>
+  </g>
+</svg>

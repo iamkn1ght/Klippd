@@ -156,7 +156,7 @@ const SITE = {
   title: "Klippd — one long video, a week of good clips",
   description:
     "Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns.",
-  image: "/img/host.jpg",
+  image: "/img/host.svg",
 };
 
 function setMeta(options = {}) {
@@ -310,16 +310,16 @@ function landingView() {
                   </div>
                   <div class="lg-top">
                     <div class="lg-media">
-                      <img src="/img/host.jpg" alt="A podcast host speaking into a microphone" />
+                      <img src="/img/host.svg" alt="A podcast host speaking into a microphone" />
                       <span class="lg-ratio">9:16</span>
                       <div class="lg-play"><span class="tri"></span><span>0:00 / 59:04</span><span class="track"></span></div>
                     </div>
                     <div class="lg-side">
                       <div class="lg-side-head"><span>Clips</span><span>4 of 6</span></div>
                       <div class="lg-thumbs">
-                        <div class="lg-thumb"><img src="/img/clip-1.jpg" alt="" /><span>0:45</span></div>
-                        <div class="lg-thumb"><img src="/img/clip-2.jpg" alt="" /><span>0:32</span></div>
-                        <div class="lg-thumb"><img src="/img/clip-3.jpg" alt="" /><span>0:48</span></div>
+                        <div class="lg-thumb"><img src="/img/clip-1.svg" alt="" /><span>0:45</span></div>
+                        <div class="lg-thumb"><img src="/img/clip-2.svg" alt="" /><span>0:32</span></div>
+                        <div class="lg-thumb"><img src="/img/clip-3.svg" alt="" /><span>0:48</span></div>
                       </div>
                       <div class="lg-rows">
                         <div class="lg-row"><span class="t">The part about burnout</span><span class="lg-tag ok">Approved</span></div>
@@ -394,17 +394,17 @@ function landingView() {
               <span class="lg-count">2 of 4 approved</span>
             </div>
             <div class="lg-review-row">
-              <img src="/img/clip-1.jpg" alt="" />
+              <img src="/img/clip-1.svg" alt="" />
               <div class="tt"><b>The part about burnout</b><span>0:45 · vertical · hook at 0:04</span></div>
               <span class="lg-pill approved">Approved</span>
             </div>
             <div class="lg-review-row">
-              <img src="/img/clip-2.jpg" alt="" />
+              <img src="/img/clip-2.svg" alt="" />
               <div class="tt"><b>Why we quit</b><span>0:32 · vertical · question at 0:02</span></div>
               <span class="lg-pill ready">Ready</span>
             </div>
             <div class="lg-review-row">
-              <img src="/img/clip-3.jpg" alt="" />
+              <img src="/img/clip-3.svg" alt="" />
               <div class="tt"><b>What changed in 2026</b><span>0:48 · vertical · clipped ending</span></div>
               <span class="lg-pill rejected">Rejected</span>
             </div>
@@ -425,7 +425,7 @@ function landingView() {
               <div class="lg-visual">
                 <span class="tag">9:16</span>
                 <div class="lg-vertical">
-                  <img src="/img/clip-1.jpg" alt="" />
+                  <img src="/img/clip-1.svg" alt="" />
                   <div class="lg-focus"><i></i><i></i><span></span></div>
                 </div>
               </div>
@@ -465,9 +465,9 @@ function landingView() {
           <div>
             <p class="lg-proof-title">Creators who review before they publish</p>
             <div class="lg-crew">
-              <figure><img src="/img/clip-1.jpg" alt="" /></figure>
-              <figure><img src="/img/clip-2.jpg" alt="" /></figure>
-              <figure><img src="/img/clip-3.jpg" alt="" /></figure>
+              <figure><img src="/img/clip-1.svg" alt="" /></figure>
+              <figure><img src="/img/clip-2.svg" alt="" /></figure>
+              <figure><img src="/img/clip-3.svg" alt="" /></figure>
             </div>
           </div>
           <!-- Sample quote. Replace with a real creator quote before launch. -->
