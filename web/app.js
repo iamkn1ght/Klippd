@@ -16,6 +16,7 @@ const state = {
   platforms: [],
   connections: [],
   poll: null,
+  lowData: localStorage.getItem("klippd.lowData") === "1",
 };
 
 /* --------------------------------------------------------------- helpers */
@@ -143,8 +144,69 @@ function openModal(html) {
   modalBody.innerHTML = html;
   modal.hidden = false;
 }
-function closeModal() { modal.hidden = true; modalBody.innerHTML = ""; }
+function closeModal() {
+  modal.hidden = true;
+  modalBody.innerHTML = "";
+  modal.dispatchEvent(new Event("klippd:modal-closed"));
+}
 modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
+
+function applyLowData() {
+  document.body.classList.toggle("low-data", Boolean(state.lowData));
+}
+
+async function copyText(value, okMessage = "Caption copied.") {
+  const text = String(value || "");
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.left = "-9999px";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    toast(okMessage, "ok");
+  } catch (_) {
+    toast("Could not copy the caption. Select the text and copy it by hand.", "err");
+  }
+}
+
+async function exportClipAsset(assetId, filename) {
+  try {
+    const result = await api(`/assets/${assetId}/download-url`);
+    const link = document.createElement("a");
+    link.href = result.url;
+    link.download = filename || "klippd-clip.mp4";
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast("Clip download started.", "ok");
+  } catch (error) {
+    toast(error.message, "err");
+  }
+}
+
+function videoMarkup(url) {
+  return `<video controls playsinline preload="${state.lowData ? "none" : "metadata"}" src="${esc(url)}"></video>`;
+}
+
+async function loadVideoInto(container, assetId) {
+  if (!container) return;
+  container.innerHTML = `<div class="none">Loading preview…</div>`;
+  try {
+    const result = await api(`/assets/${assetId}/download-url`);
+    container.innerHTML = videoMarkup(result.url);
+  } catch (error) {
+    container.innerHTML = `<div class="none">Preview unavailable: ${esc(error.message)}</div>`;
+  }
+}
 
 function stopPoll() {
   if (state.poll) { clearTimeout(state.poll); state.poll = null; }
@@ -209,7 +271,89 @@ function signOut(redirect = true) {
 }
 
 /* --------------------------------------------------------------- landing */
+const STAGE_LABELS = {
+  probe_asset: "Check the video",
+  make_proxy: "Make a preview copy",
+  extract_audio: "Extract the audio",
+  transcribe: "Write the transcript",
+  analyse: "Find the best moments",
+  render_clip: "Render the clip",
+  import_url: "Import the link",
+  publish_post: "Publish the clip",
+  sync_metrics: "Update the numbers",
+};
+const STAGE_STATUS = {
+  pending: "Waiting",
+  queued: "Waiting",
+  retrying: "Trying again",
+  running: "In progress",
+  awaiting_provider: "Waiting for the provider",
+  succeeded: "Done",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
+
+function stageLabel(job) {
+  return STAGE_LABELS[job.job_type] || String(job.job_type || "Step").replaceAll("_", " ");
+}
+
+function processingHeadline(stages) {
+  if (!stages.length) return "Waiting for the worker to start.";
+  const failed = stages.find((job) => job.status === "failed");
+  if (failed) return `Stopped at: ${stageLabel(failed)}.`;
+  const active = stages.find((job) => ["running", "retrying"].includes(job.status));
+  if (active) return `Now: ${stageLabel(active)}.`;
+  const waiting = stages.find((job) => ["pending", "queued"].includes(job.status));
+  if (waiting) return `Next: ${stageLabel(waiting)}.`;
+  return "All processing stages finished.";
+}
+
+function onboardingMarkup() {
+  return `
+    <div class="onboard">
+      <div class="onboard-video">
+        <video controls playsinline preload="none" src="/sample/klippd-sample.mp4"></video>
+      </div>
+      <div class="onboard-copy">
+        <div class="eyebrow">Quick start</div>
+        <h2>From long video to clips you approve.</h2>
+        <ol class="onboard-steps">
+          <li><strong>Upload one long video.</strong> Confirm you have the right to use it.</li>
+          <li><strong>Let the worker cut and caption clips.</strong> The stages card shows each step in plain words.</li>
+          <li><strong>Review, then share.</strong> Swipe or use A to approve, R to reject, E to edit. Export or copy the caption in one tap.</li>
+        </ol>
+        <p class="small muted">The sample video on the left is made in code for Klippd. It has no third-party footage or music.</p>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" id="onboard-start">Create my first project</button>
+          <button class="btn ghost" id="onboard-close">Close</button>
+        </div>
+        <p class="tiny muted" style="margin-top:10px">Low-data mode is in the sidebar. Turn it on to stop previews loading until you tap.</p>
+      </div>
+    </div>`;
+}
+
+function openOnboarding() {
+  openModal(onboardingMarkup());
+  const finish = () => {
+    localStorage.setItem("klippd.onboarded", "1");
+    closeModal();
+  };
+  document.getElementById("onboard-close")?.addEventListener("click", finish);
+  modal.addEventListener("klippd:modal-closed", () => {
+    localStorage.setItem("klippd.onboarded", "1");
+  }, { once: true });
+  document.getElementById("onboard-start")?.addEventListener("click", () => {
+    finish();
+    if (location.hash === "#/projects" || location.hash === "") {
+      document.getElementById("new-project")?.click();
+    } else {
+      location.hash = "#/projects";
+    }
+  });
+}
+
 function landingView() {
+  applyLowData();
   const wave = Array.from({ length: 54 }, (_, index) => {
     const height = 5 + Math.round(Math.abs(Math.sin(index * 0.61)) * 17 + (index % 4) * 1.4);
     return `<i${index > 17 && index < 31 ? ' class="on"' : ""} style="height:${Math.min(height, 28)}px"></i>`;
@@ -747,6 +891,10 @@ function shell(content, active) {
             <div class="ws">${esc(workspace?.name || "")} · ${esc(state.role)}</div>
           </div>
           <div class="sidebar-tools">
+            <label class="low-data-toggle" title="Do not load previews until you tap">
+              <input type="checkbox" id="low-data-toggle" ${state.lowData ? "checked" : ""} />
+              <span>Low-data</span>
+            </label>
             <button class="btn ghost small" id="signout">Sign out</button>
           </div>
         </div>
@@ -756,8 +904,16 @@ function shell(content, active) {
 }
 
 function mount(html, active) {
+  applyLowData();
   app.innerHTML = shell(html, active);
   document.getElementById("signout")?.addEventListener("click", () => signOut());
+  document.getElementById("low-data-toggle")?.addEventListener("change", (event) => {
+    state.lowData = event.target.checked;
+    localStorage.setItem("klippd.lowData", state.lowData ? "1" : "0");
+    applyLowData();
+    toast(state.lowData ? "Low-data mode on. Previews load only when you tap." : "Low-data mode off. Previews load with the page.", "ok");
+    if (location.hash.startsWith("#/clips/")) render();
+  });
 }
 
 /* -------------------------------------------------------------- projects */
@@ -775,7 +931,7 @@ async function projectsView() {
         <h1>Projects</h1>
         <p class="sub">Each project starts from one source video. Klippd finds candidate clips, renders them, and sends them to review.</p>
       </div>
-      <div class="page-actions"><button class="btn primary" id="new-project">New project</button></div>
+      <div class="page-actions"><button class="btn ghost" id="open-onboarding">How it works</button><button class="btn primary" id="new-project">New project</button></div>
     </div>
     ${failedJobs.length ? `
       <div class="job-banner">
@@ -799,6 +955,8 @@ async function projectsView() {
     <p class="tiny muted" style="margin-top:14px">${data.total} project(s).</p>`;
 
   mount(content, "#/projects");
+  document.getElementById("open-onboarding")?.addEventListener("click", openOnboarding);
+  if (rows.length === 0 && !localStorage.getItem("klippd.onboarded")) openOnboarding();
   document.getElementById("retry-jobs")?.addEventListener("click", async () => {
     try {
       for (const job of failedJobs) {
@@ -863,6 +1021,9 @@ async function loadProject(projectId, { first = false } = {}) {
   ]);
 
   const stages = processing.stages.slice(-8);
+  const stageDone = stages.filter((job) => job.status === "succeeded").length;
+  const stagePct = stages.length ? Math.round((stageDone / stages.length) * 100) : 0;
+  const stageHeadline = processingHeadline(stages);
   const terminal = ["ready_for_review", "partially_approved", "approved", "publishing", "published", "completed", "failed", "archived"].includes(project.status);
   const counts = clips.reduce((acc, clip) => { acc[clip.status] = (acc[clip.status] || 0) + 1; return acc; }, {});
   const needsTranscript = project.status === "failed" && project.error_code === "provider_not_configured";
@@ -881,11 +1042,17 @@ async function loadProject(projectId, { first = false } = {}) {
       <div class="page-actions">
         ${badge(project.status)}
         ${hasSource && transcript ? `<button class="btn" id="rerun-analysis">Run analysis again</button>` : ""}
-        ${clips.length ? `<button class="btn ghost" id="export-pack">Export pack</button>` : ""}
+        ${clips.length && !project.suspended_at ? `<button class="btn ghost" id="export-pack">Export pack</button>` : ""}
         ${hasSource ? `<button class="btn ghost" id="delete-source">Delete source file</button>` : ""}
         <button class="btn ghost" id="project-settings">Settings</button>
       </div>
     </div>
+
+    ${project.suspended_at ? `
+      <div class="card card-pad" style="margin-bottom:20px;border-color:var(--err)" id="project-suspended-note">
+        <strong>This project is suspended during a rights or safety review.</strong>
+        <p class="small muted" style="margin-top:6px">Reason: ${esc(project.suspension_reason || "Not given")}. Downloads and publishing are blocked until staff reverse the suspension.</p>
+      </div>` : ""}
 
     ${hasSource ? `
       <div class="card card-pad" style="margin-bottom:20px" id="source-auto-delete-note">
@@ -934,16 +1101,18 @@ async function loadProject(projectId, { first = false } = {}) {
       <div class="project-grid">
       <div class="card card-pad">
         <div class="row" style="align-items:center">
-          <h2 style="flex:2">Pipeline</h2>
+          <h2 style="flex:2">Processing stages</h2>
           ${badge(project.status)}
         </div>
+        <p class="small" style="margin-top:10px"><strong>${esc(stageHeadline)}</strong> <span class="muted">${stageDone} of ${stages.length} done</span></p>
+        <div class="stage-progress" aria-hidden="true"><div style="width:${stagePct}%"></div></div>
         <div style="margin-top:12px">
-          ${stages.length === 0 ? `<p class="small muted">Waiting for the worker. Start the worker with <span class="mono">python -m app.worker</span>.</p>` : stages.map((job) => `
+          ${stages.length === 0 ? `<p class="small muted">Waiting for the worker. Start the worker with <span class="mono">python -m app.worker</span>.</p>` : stages.map((job, index) => `
             <div class="stage ${job.status}">
               <div class="icon">${job.status === "succeeded" ? "✓" : job.status === "failed" ? "!" : ""}</div>
               <div>
-                <div class="name">${esc(job.job_type.replaceAll("_", " "))} ${job.status === "succeeded" ? "" : `· ${esc(job.status)}`}</div>
-                <div class="detail">${job.error_message ? esc(job.error_message) : job.status === "succeeded" ? "Done" : `Attempt ${job.attempt_count}`}</div>
+                <div class="name">${index + 1}. ${esc(stageLabel(job))} <span class="muted">· ${esc(STAGE_STATUS[job.status] || job.status.replaceAll("_", " "))}</span></div>
+                <div class="detail">${job.error_message ? esc(job.error_message) : job.status === "succeeded" ? "Done" : job.status === "running" ? `Progress ${job.progress || 0}%` : job.attempt_count ? `Attempt ${job.attempt_count}` : "Waiting for the worker"}</div>
               </div>
             </div>`).join("")}
         </div>
@@ -966,6 +1135,7 @@ async function loadProject(projectId, { first = false } = {}) {
       <div class="row" style="align-items:center;margin-bottom:12px">
         <h2 style="flex:2">Clips for review</h2>
         <div class="page-actions">
+          ${reviewable.some((clip) => !clip.suspended_at) ? `<button class="btn ghost small" id="swipe-review">Swipe review</button>` : ""}
           <button class="btn ghost small" id="bulk-approve">Approve selected</button>
           <button class="btn ghost small" id="bulk-reject">Reject selected</button>
         </div>
@@ -984,13 +1154,16 @@ async function loadProject(projectId, { first = false } = {}) {
               <h3>${esc(clip.title)}</h3>
               <div class="meta" style="margin-top:8px">${badge(clip.status)} ${clip.approved_at ? `<span>Approved ${fmtDate(clip.approved_at)}</span>` : ""}</div>
               ${clip.error_message ? `<p class="small" style="color:var(--err)">${esc(clip.error_message)}</p>` : ""}
+              ${clip.suspended_at ? `<p class="small" style="color:var(--err)">Suspended during a review: ${esc(clip.suspension_reason || "reason not given")}</p>` : ""}
               <div class="actions">
                 <a class="btn small" href="#/clips/${clip.id}">Open editor</a>
-                ${["ready_for_review", "editing", "candidate", "rejected"].includes(clip.status) ? `
+                ${!clip.suspended_at && clip.rendered_asset_id ? `<button class="btn ghost small" data-export-clip="${clip.id}" data-export-asset="${clip.rendered_asset_id}" data-export-name="${esc(clip.title)}">Export clip</button>` : ""}
+                <button class="btn ghost small" data-copy-caption="${clip.id}" data-caption="${esc(clip.title)}">Copy caption</button>
+                ${!clip.suspended_at && ["ready_for_review", "editing", "candidate", "rejected"].includes(clip.status) ? `
                   <button class="btn primary small" data-approve="${clip.id}">Approve</button>
                   <button class="btn ghost small" data-reject="${clip.id}">Reject</button>` : ""}
-                ${clip.status === "approved" ? `<button class="btn primary small" data-publish="${clip.id}">Publish</button>` : ""}
-                ${clip.status === "approved" ? `<button class="btn ghost small" data-revoke="${clip.id}">Revoke approval</button>` : ""}
+                ${!clip.suspended_at && clip.status === "approved" ? `<button class="btn primary small" data-publish="${clip.id}">Publish</button>` : ""}
+                ${!clip.suspended_at && clip.status === "approved" ? `<button class="btn ghost small" data-revoke="${clip.id}">Revoke approval</button>` : ""}
                 <label class="check small" style="margin-left:auto"><input type="checkbox" data-select="${clip.id}" /> Select</label>
               </div>
             </div>
@@ -1085,12 +1258,19 @@ async function loadProject(projectId, { first = false } = {}) {
 
   document.querySelectorAll("[data-load]").forEach((button) => button.addEventListener("click", async () => {
     const assetId = button.dataset.load;
-    try {
-      const result = await api(`/assets/${assetId}/download-url`);
-      const container = button.closest(".preview");
-      container.innerHTML = `<video controls playsinline src="${esc(result.url)}"></video>`;
-    } catch (error) { toast(error.message, "err"); }
+    await loadVideoInto(button.closest(".preview"), assetId);
   }));
+
+  document.querySelectorAll("[data-export-clip]").forEach((button) => button.addEventListener("click", () => {
+    const safeName = String(button.dataset.exportName || "klippd-clip").replace(/[^a-z0-9 _-]/gi, "").trim().replace(/\s+/g, "-") || "klippd-clip";
+    exportClipAsset(button.dataset.exportAsset, `${safeName}.mp4`);
+  }));
+
+  document.querySelectorAll("[data-copy-caption]").forEach((button) => button.addEventListener("click", () => {
+    copyText(button.dataset.caption || "");
+  }));
+
+  document.getElementById("swipe-review")?.addEventListener("click", () => openSwipeReview(projectId));
 
   document.getElementById("bulk-approve")?.addEventListener("click", async () => {
     const ids = [...document.querySelectorAll("[data-select]:checked")].map((box) => box.dataset.select);
@@ -1162,7 +1342,7 @@ async function loadProject(projectId, { first = false } = {}) {
     state.poll = setTimeout(async () => {
       const routing = location.hash === `#/projects/${projectId}`;
       if (routing) await loadProject(projectId, { first: false });
-    }, 2500);
+    }, state.lowData ? 10000 : 2500);
   }
 }
 
@@ -1385,6 +1565,164 @@ async function pickDriveFile(options, onFile) {
   await onFile(file, file.name);
 }
 
+/* ---------------------------------------------------------- swipe review */
+async function openSwipeReview(projectId) {
+  openModal(`<div class="empty">Loading clips for swipe review…</div>`);
+  let clips = [];
+  let index = 0;
+  let busy = false;
+  let acted = false;
+  let keyHandler = null;
+
+  const cleanup = () => {
+    if (keyHandler) {
+      document.removeEventListener("keydown", keyHandler);
+      keyHandler = null;
+    }
+  };
+
+  const finishReview = () => {
+    const reviewed = clips.length - index;
+    modalBody.innerHTML = `
+      <div class="swipe-modal">
+        <div class="eyebrow">Swipe review</div>
+        <h2>Review complete</h2>
+        <p class="small muted" style="margin:8px 0 16px">You reviewed ${reviewed} of ${clips.length} clips. New decisions are saved in the approval record.</p>
+        <button class="btn primary" id="swipe-close">Back to project</button>
+      </div>`;
+    document.getElementById("swipe-close")?.addEventListener("click", closeModal);
+  };
+
+  const renderCard = async () => {
+    if (index >= clips.length) {
+      finishReview();
+      return;
+    }
+    const clip = clips[index];
+    modalBody.innerHTML = `
+      <div class="swipe-modal">
+        <div class="row" style="align-items:center">
+          <div style="flex:1"><div class="eyebrow">Swipe review</div><span class="small muted">${index + 1} of ${clips.length}</span></div>
+          <button class="btn ghost small" id="swipe-exit">Close</button>
+        </div>
+        <div class="swipe-card" id="swipe-card" tabindex="0">
+          <div class="swipe-preview" id="swipe-preview">
+            ${clip.rendered_asset_id && !clip.suspended_at ? `<div class="none">${state.lowData ? `<button class="btn small" id="swipe-load">Load preview</button>` : "Loading preview…"}</div>` : `<div class="none">No preview available</div>`}
+          </div>
+          <div style="margin-top:12px">
+            <div class="meta"><span>${fmtDuration(clip.duration_ms)}</span><span>${esc(clip.aspect_ratio)}</span>${badge(clip.status)}</div>
+            <h3 style="margin-top:8px">${esc(clip.title)}</h3>
+            <p class="tiny muted" style="margin-top:6px">Swipe right to approve, swipe left to reject.</p>
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn primary" id="swipe-approve">Approve <kbd>A</kbd></button>
+          <button class="btn ghost" id="swipe-reject">Reject <kbd>R</kbd></button>
+          <button class="btn ghost" id="swipe-edit">Edit <kbd>E</kbd></button>
+        </div>
+      </div>`;
+    document.getElementById("swipe-exit")?.addEventListener("click", closeModal);
+    document.getElementById("swipe-approve")?.addEventListener("click", approve);
+    document.getElementById("swipe-reject")?.addEventListener("click", reject);
+    document.getElementById("swipe-edit")?.addEventListener("click", edit);
+    const preview = document.getElementById("swipe-preview");
+    if (clip.rendered_asset_id && !clip.suspended_at) {
+      if (state.lowData) {
+        document.getElementById("swipe-load")?.addEventListener("click", () => loadVideoInto(preview, clip.rendered_asset_id));
+      } else {
+        await loadVideoInto(preview, clip.rendered_asset_id);
+      }
+    }
+    const card = document.getElementById("swipe-card");
+    let startX = null;
+    card?.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("button,video,a")) return;
+      startX = event.clientX;
+    });
+    card?.addEventListener("pointerup", (event) => {
+      if (startX === null) return;
+      const dx = event.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) < 70) return;
+      if (dx > 0) approve();
+      else reject();
+    });
+    card?.addEventListener("pointercancel", () => { startX = null; });
+  };
+
+  const approve = async () => {
+    if (busy || index >= clips.length) return;
+    busy = true;
+    const clip = clips[index];
+    try {
+      await api(`/clips/${clip.id}/approve`, { method: "POST", body: { confirm: true, note: null } });
+      acted = true;
+      toast(`Approved: ${clip.title}`, "ok");
+      index += 1;
+      await renderCard();
+    } catch (error) {
+      toast(error.message, "err");
+    } finally {
+      busy = false;
+    }
+  };
+
+  const reject = async () => {
+    if (busy || index >= clips.length) return;
+    busy = true;
+    const clip = clips[index];
+    try {
+      await api(`/clips/${clip.id}/reject`, { method: "POST", body: { reason: null } });
+      acted = true;
+      toast(`Rejected: ${clip.title}`);
+      index += 1;
+      await renderCard();
+    } catch (error) {
+      toast(error.message, "err");
+    } finally {
+      busy = false;
+    }
+  };
+
+  const edit = () => {
+    if (index >= clips.length) return;
+    const clip = clips[index];
+    acted = false;
+    cleanup();
+    closeModal();
+    location.hash = `#/clips/${clip.id}`;
+  };
+
+  keyHandler = (event) => {
+    if (modal.hidden) { cleanup(); return; }
+    const tag = (event.target?.tagName || "").toLowerCase();
+    if (["input", "textarea", "select"].includes(tag) || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = (event.key || "").toLowerCase();
+    if (key === "a") { event.preventDefault(); approve(); }
+    else if (key === "r") { event.preventDefault(); reject(); }
+    else if (key === "e") { event.preventDefault(); edit(); }
+  };
+  document.addEventListener("keydown", keyHandler);
+  modal.addEventListener("klippd:modal-closed", () => {
+    cleanup();
+    if (acted) loadProject(projectId);
+  }, { once: true });
+
+  try {
+    const rows = await api(`/workspaces/${state.workspaceId}/projects/${projectId}/clips`);
+    clips = rows.filter((clip) => ["ready_for_review", "editing", "candidate", "rejected", "approved"].includes(clip.status) && !clip.suspended_at);
+    if (!clips.length) {
+      modalBody.innerHTML = `<div class="swipe-modal"><h2>Nothing to review</h2><p class="small muted" style="margin:8px 0 16px">There are no clips waiting for review in this project.</p><button class="btn primary" id="swipe-close">Close</button></div>`;
+      document.getElementById("swipe-close")?.addEventListener("click", closeModal);
+      return;
+    }
+    await renderCard();
+  } catch (error) {
+    modalBody.innerHTML = `<div class="swipe-modal"><h2>Could not load review</h2><p class="small muted" style="margin:8px 0 16px">${esc(error.message)}</p><button class="btn primary" id="swipe-close">Close</button></div>`;
+    document.getElementById("swipe-close")?.addEventListener("click", closeModal);
+  }
+}
+
 /* ------------------------------------------------------------ clip editor */
 async function clipView(clipId) {
   stopPoll();
@@ -1415,8 +1753,17 @@ async function clipView(clipId) {
         <h1>${esc(clip.title)}</h1>
         <p class="sub">${fmtDuration(clip.duration_ms)} · ${esc(clip.aspect_ratio)} · ${clip.start_ms / 1000}s → ${clip.end_ms / 1000}s</p>
       </div>
-      <div class="page-actions">${badge(clip.status)}</div>
+      <div class="page-actions">
+        ${clip.rendered_asset_id && !clip.suspended_at ? `<button class="btn ghost small" id="clip-export">Export clip</button><button class="btn ghost small" id="clip-copy">Copy caption</button>` : ""}
+        ${badge(clip.status)}
+      </div>
     </div>
+
+    ${clip.suspended_at ? `
+      <div class="card card-pad" style="margin-bottom:18px;border-color:var(--err)">
+        <strong>This clip is suspended during a rights or safety review.</strong>
+        <p class="small muted" style="margin-top:6px">Reason: ${esc(clip.suspension_reason || "Not given")}. Downloads and publishing are blocked until staff reverse the suspension.</p>
+      </div>` : ""}
 
     <div class="grid two">
       <div class="stack">
@@ -1493,14 +1840,25 @@ async function clipView(clipId) {
 
   mount(content, "#/projects");
 
-  if (clip.rendered_asset_id) {
-    try {
-      const result = await api(`/assets/${clip.rendered_asset_id}/download-url`);
-      document.getElementById("player").innerHTML = `<video controls playsinline src="${esc(result.url)}"></video>`;
-    } catch (error) {
-      document.getElementById("player").innerHTML = `<div class="none">Preview unavailable: ${esc(error.message)}</div>`;
+  const player = document.getElementById("player");
+  if (clip.rendered_asset_id && !clip.suspended_at) {
+    if (state.lowData) {
+      player.innerHTML = `<div class="none">Low-data mode is on. <button class="btn small" id="load-clip-preview">Load preview</button></div>`;
+      document.getElementById("load-clip-preview")?.addEventListener("click", () => {
+        loadVideoInto(player, clip.rendered_asset_id);
+      });
+    } else {
+      await loadVideoInto(player, clip.rendered_asset_id);
     }
+  } else if (clip.suspended_at) {
+    player.innerHTML = `<div class="none">Preview blocked while this clip is suspended.</div>`;
   }
+
+  document.getElementById("clip-export")?.addEventListener("click", () => {
+    const safeName = String(clip.title || "klippd-clip").replace(/[^a-z0-9 _-]/gi, "").trim().replace(/\s+/g, "-") || "klippd-clip";
+    exportClipAsset(clip.rendered_asset_id, `${safeName}.mp4`);
+  });
+  document.getElementById("clip-copy")?.addEventListener("click", () => copyText(clip.title || ""));
 
   document.getElementById("approve")?.addEventListener("click", async () => {
     try {
