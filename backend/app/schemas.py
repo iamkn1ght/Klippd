@@ -372,6 +372,7 @@ class ProcessingOut(BaseModel):
     stages: list[JobOut]
     error_code: str | None
     error_message: str | None
+    auto_delete_source_after_export: bool = True
 
 
 # -------------------------------------------------------------------- social
