@@ -46,6 +46,9 @@ class Settings(BaseSettings):
 
     transcription_provider: str = "stub"
     transcription_api_key: str = ""
+    # OpenAI is the default. For Groq use https://api.groq.com/openai/v1 with
+    # KLIPPD_TRANSCRIPTION_MODEL=whisper-large-v3-turbo.
+    transcription_base_url: str = "https://api.openai.com/v1"
     transcription_model: str = "whisper-1"
     llm_provider: str = "heuristic"
 
