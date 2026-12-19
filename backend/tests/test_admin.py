@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from app.db import SessionLocal
 from app.jobs import enqueue, mark_failed
-from app.models import User
+from app.models import Asset, User
+from app.storage import get_storage
 
 
 def make_staff(account: dict) -> None:
@@ -72,6 +73,73 @@ def test_admin_can_retry_a_failed_job(client, account):
     )
     assert retried.status_code == 200, retried.text
     assert retried.json()["status"] == "pending"
+
+
+def test_staff_media_access_needs_reason_and_is_logged_in_admin(client, account):
+    db = SessionLocal()
+    try:
+        asset = Asset(
+            workspace_id=account["workspace_id"],
+            project_id=None,
+            asset_type="rendered_clip",
+            storage_key=f"workspaces/{account['workspace_id']}/render/staff-check.mp4",
+            original_filename="staff-check.mp4",
+            mime_type="video/mp4",
+            processing_status="ready",
+        )
+        db.add(asset)
+        db.commit()
+        asset_id = asset.id
+    finally:
+        db.close()
+    get_storage().save_bytes(
+        f"workspaces/{account['workspace_id']}/render/staff-check.mp4", b"media-bytes" * 100
+    )
+
+    # A normal user cannot use the staff media access route.
+    denied = client.post(
+        f"/api/v1/admin/assets/{asset_id}/access",
+        json={"reason": "Need to check the clip"},
+        headers=account["headers"],
+    )
+    assert denied.status_code == 403
+
+    make_staff(account)
+    missing = client.post(
+        f"/api/v1/admin/assets/{asset_id}/access",
+        json={"reason": ""},
+        headers=account["headers"],
+    )
+    assert missing.status_code == 422
+
+    allowed = client.post(
+        f"/api/v1/admin/assets/{asset_id}/access",
+        json={"reason": "Checking a takedown notice"},
+        headers=account["headers"],
+    )
+    assert allowed.status_code == 200, allowed.text
+    body = allowed.json()
+    assert body["reason"] == "Checking a takedown notice"
+    signed = client.get(body["url"].split("http://testserver")[-1])
+    assert signed.status_code == 200
+    assert signed.content.startswith(b"media-bytes")
+
+    status = client.get("/api/v1/admin/status", headers=account["headers"])
+    assert status.status_code == 200, status.text
+    entries = status.json()["staff_media_access"]
+    assert entries
+    assert entries[0]["asset_id"] == asset_id
+    assert entries[0]["reason"] == "Checking a takedown notice"
+    assert entries[0]["actor_user_id"] == account["user"]["id"]
+
+    db = SessionLocal()
+    try:
+        from app.models import AuditLog
+
+        row = db.query(AuditLog).filter_by(action="staff.media_accessed", resource_id=asset_id).one()
+        assert "Checking a takedown notice" in (row.metadata_json or "")
+    finally:
+        db.close()
 
 
 def test_workspace_job_list_is_scoped(client, account):
