@@ -32,7 +32,7 @@ from .api import (
     usage,
 )
 from .config import get_settings
-from .db import SessionLocal, init_db
+from .db import SessionLocal, init_db, wait_for_database
 from .errors import register_error_handlers
 from .logging_setup import configure_logging, request_id_var
 from .models import SocialPlatform
@@ -72,6 +72,7 @@ async def lifespan(app: FastAPI):  # pragma: no cover - startup wiring
     configure_logging(settings)
     settings.validate_runtime()
     settings.ensure_dirs()
+    wait_for_database()
     init_db()
     seed_social_platforms()
     logger.info("Klippd API started (env=%s)", settings.app_env)

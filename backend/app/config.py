@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     secret_key: str = DEV_SECRET
 
     database_url: str = "sqlite:///./data/klippd.db"
+    # Small pools for free hosts. Neon can suspend idle computes; pre-ping and a
+    # short retry on the first connect let the app wake the database cleanly.
+    database_pool_size: int = 5
+    database_max_overflow: int = 5
+    database_pool_recycle_seconds: int = 300
+    database_connect_retries: int = 3
+    database_connect_retry_delay_seconds: float = 1.0
     worker_poll_seconds: float = 2.0
     worker_name: str = "worker-1"
 
@@ -39,6 +46,9 @@ class Settings(BaseSettings):
     storage_secret_key: str = ""
     # Largest download cache that S3Storage keeps under the work folder.
     storage_cache_mb: int = 1024
+    # Free storage allowance for stored assets. Warn the admin at 80% and
+    # block new uploads at 100%. Zero disables the quota check.
+    storage_quota_mb: int = 1024
     max_upload_mb: int = 2048
 
     ffmpeg_bin: str = "ffmpeg"

@@ -15,7 +15,7 @@ import time
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .db import SessionLocal, init_db
+from .db import SessionLocal, init_db, wait_for_database
 from .logging_setup import configure_logging
 from .errors import JobFailure
 from .jobs import claim_job, mark_failed, mark_succeeded, reap_timed_out_jobs, recover_stuck_projects
@@ -114,6 +114,7 @@ def main() -> None:
 
     settings = get_settings()
     configure_logging(settings)
+    wait_for_database()
     init_db()
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
