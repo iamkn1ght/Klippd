@@ -1,6 +1,7 @@
 /* Klippd web app. No build step: plain modules, hash routing, real API calls. */
 
-const API = "/api/v1";
+const API_BASE = String(window.KLIPPD_CONFIG?.apiBaseUrl || "").replace(/\/+$/, "");
+const API = API_BASE ? `${API_BASE}/api/v1` : "/api/v1";
 const app = document.getElementById("app");
 const toastBox = document.getElementById("toasts");
 const modal = document.getElementById("modal");
