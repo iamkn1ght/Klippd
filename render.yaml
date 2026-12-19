@@ -1,0 +1,65 @@
+# Render Blueprint for the Klippd API (free web service).
+# The worker runs on your laptop with Docker; see DEPLOY.md.
+services:
+  - type: web
+    name: klippd-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    envVars:
+      - key: KLIPPD_APP_ENV
+        value: production
+      - key: KLIPPD_SECRET_KEY
+        sync: false
+      - key: KLIPPD_DATABASE_URL
+        sync: false
+      - key: KLIPPD_STORAGE_PROVIDER
+        value: s3
+      - key: KLIPPD_STORAGE_BUCKET
+        sync: false
+      - key: KLIPPD_STORAGE_REGION
+        sync: false
+      - key: KLIPPD_STORAGE_ENDPOINT
+        sync: false
+      - key: KLIPPD_STORAGE_ACCESS_KEY
+        sync: false
+      - key: KLIPPD_STORAGE_SECRET_KEY
+        sync: false
+      - key: KLIPPD_API_BASE_URL
+        sync: false
+      - key: KLIPPD_APP_BASE_URL
+        sync: false
+      - key: KLIPPD_CORS_ORIGINS
+        sync: false
+      - key: KLIPPD_DATA_DIR
+        value: /tmp/klippd
+      - key: KLIPPD_STORAGE_CACHE_MB
+        value: "256"
+      - key: KLIPPD_STORAGE_QUOTA_MB
+        value: "1024"
+      - key: KLIPPD_MAX_UPLOAD_MB
+        value: "1024"
+      - key: KLIPPD_RATE_LIMIT_ENABLED
+        value: "true"
+      - key: KLIPPD_LOG_JSON
+        value: "true"
+      - key: KLIPPD_AUTO_DELETE_SOURCE_AFTER_EXPORT
+        value: "true"
+      - key: KLIPPD_TRANSCRIPTION_PROVIDER
+        value: groq
+      - key: KLIPPD_TRANSCRIPTION_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: KLIPPD_TRANSCRIPTION_MODEL
+        value: whisper-large-v3-turbo
+      - key: KLIPPD_TRANSCRIPTION_API_KEY
+        sync: false
+      # Render's proxy reaches the service from Render's private network.
+      # Only that peer can set X-Forwarded-For for rate limits.
+      - key: KLIPPD_TRUSTED_PROXIES
+        value: 10.0.0.0/8
+      - key: KLIPPD_ERROR_WEBHOOK_URL
+        sync: false
