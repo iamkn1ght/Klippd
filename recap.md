@@ -1,6 +1,6 @@
 # Klippd — Project Recap and Sprint Plan
 
-**Date:** 2026-12-17 (recap update; last code update 2026-12-17)
+**Date:** 2026-12-19 (recap update; last code update 2026-12-19)
 **Source of truth:** `Klippd_Claude_Build_Instruction_Pack.md` (v1.0), changed where the
 reconciliation document of 2026-12-13 says so (Section 9). Section 9 wins over
 Sections 3 and 8 where they disagree.
@@ -909,6 +909,15 @@ flag-only.
 * MinIO S3 tests with env: 5 passed.
 * `node --check web/app.js` OK. Fresh venv import OK.
 * Not run: Docker build, compose stack, Caddy HTTPS, GitHub Actions jobs, real AWS S3, live Slack/Discord webhook, real transcription provider.
+
+**Build check 2026-12-19:**
+
+* `python -m compileall` on `backend/app`, `backend/migrations`, `backend/scripts`: OK.
+* `import app.main` (version 0.1.0): OK. `node --check web/app.js`: OK.
+* `alembic upgrade head` on a fresh temp SQLite database: OK.
+* Temp API and worker started on port 8011 with a temp data dir; `backend/scripts/verify_local.py`: 25 passed, 0 failed. This covers sign up, upload, probe, missing speech key message, manual transcript, clips generated and rendered with FFmpeg, download, approve, publish needs connection, analytics, export, system status and jobs.
+* Fixed `verify_local.py` to use `target_clips: 5` (schema minimum is 5) and to note that `KLIPPD_API_BASE_URL` must match the test server port.
+* Docker build, compose stack and Caddy HTTPS still not run (Docker is not installed here).
 
 Other open items that do not belong to one sprint:
 
