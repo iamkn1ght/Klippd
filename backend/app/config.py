@@ -182,10 +182,31 @@ class Settings(BaseSettings):
         if self.is_production:
             if self.secret_key == DEV_SECRET:
                 raise RuntimeError("Refusing to start in production with the default secret key.")
-            if self.database_url.startswith("sqlite"):
-                raise RuntimeError("SQLite is not supported in production. Set a PostgreSQL URL.")
-            if self.storage_provider == "local":
-                raise RuntimeError("Local storage is not supported in production.")
+            database_url = self.database_url.strip().lower()
+            if not database_url.startswith(
+                ("postgresql://", "postgresql+", "postgres://")
+            ):
+                raise RuntimeError(
+                    "Production needs PostgreSQL. Set KLIPPD_DATABASE_URL to a postgresql:// URL from Neon."
+                )
+            provider = self.storage_provider.strip().lower()
+            if provider == "local" or provider not in {"s3", "r2", "minio"}:
+                raise RuntimeError(
+                    "Production needs S3-compatible storage. Set KLIPPD_STORAGE_PROVIDER=s3 and the KLIPPD_STORAGE_* values."
+                )
+            missing = [
+                name
+                for name, value in {
+                    "KLIPPD_STORAGE_BUCKET": self.storage_bucket,
+                    "KLIPPD_STORAGE_ACCESS_KEY": self.storage_access_key,
+                    "KLIPPD_STORAGE_SECRET_KEY": self.storage_secret_key,
+                }.items()
+                if not value.strip()
+            ]
+            if missing:
+                raise RuntimeError(
+                    "Production S3 storage is missing: " + ", ".join(missing) + "."
+                )
             if not self.rate_limit_enabled:
                 raise RuntimeError("Rate limiting cannot be disabled in production.")
             if self.fake_provider_enabled:

@@ -62,6 +62,42 @@ function badge(status) {
   return `<span class="badge ${map[status] || ""}">${esc(String(status).replaceAll("_", " "))}</span>`;
 }
 
+const WAKE_NOTICE_AFTER_MS = 4000;
+const API_TIMEOUT_MS = 180000;
+let activeSlowRequests = 0;
+
+function setWakeNotice(visible) {
+  const notice = document.getElementById("wake-notice");
+  if (notice) notice.hidden = !visible;
+}
+
+async function fetchWithWake(target, init = {}) {
+  activeSlowRequests += 1;
+  const noticeTimer = setTimeout(() => setWakeNotice(true), WAKE_NOTICE_AFTER_MS);
+  const controller = new AbortController();
+  const timeoutTimer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  try {
+    return await fetch(target, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      const slow = new Error("The server is waking up or taking too long. Wait a minute and try again.");
+      slow.code = "server_slow";
+      throw slow;
+    }
+    if (error instanceof TypeError) {
+      const unreachable = new Error("The server is waking up or cannot be reached. Wait a minute and try again.");
+      unreachable.code = "server_unreachable";
+      throw unreachable;
+    }
+    throw error;
+  } finally {
+    clearTimeout(noticeTimer);
+    clearTimeout(timeoutTimer);
+    activeSlowRequests = Math.max(0, activeSlowRequests - 1);
+    if (activeSlowRequests === 0) setWakeNotice(false);
+  }
+}
+
 async function api(path, options = {}) {
   const { method = "GET", body, headers = {}, raw = false } = options;
   const target = path.startsWith("http") || path.startsWith("/api/") ? path : API + path;
@@ -71,7 +107,7 @@ async function api(path, options = {}) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
   }
-  const response = await fetch(target, init);
+  const response = await fetchWithWake(target, init);
   if (response.status === 401) {
     signOut(false);
     throw new Error("Your session ended. Sign in again.");
@@ -89,7 +125,7 @@ async function api(path, options = {}) {
 }
 
 async function download(path, filename) {
-  const response = await fetch(API + path, { headers: { Authorization: `Bearer ${state.token}` } });
+  const response = await fetchWithWake(API + path, { headers: { Authorization: `Bearer ${state.token}` } });
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
     toast(payload?.error?.message || "The download failed.", "err");
@@ -1262,7 +1298,7 @@ async function uploadResumable(init, token, file, bar, label) {
   while (offset < file.size) {
     const chunk = file.slice(offset, Math.min(offset + chunkSize, file.size));
     try {
-      const response = await fetch(`${base}/chunk?token=${encodeURIComponent(token)}&offset=${offset}`, {
+      const response = await fetchWithWake(`${base}/chunk?token=${encodeURIComponent(token)}&offset=${offset}`, {
         method: "PUT",
         headers: { "Content-Type": "application/octet-stream" },
         body: chunk,
@@ -1272,7 +1308,7 @@ async function uploadResumable(init, token, file, bar, label) {
       offset = result.received_size;
     } catch (error) {
       // Ask the server how much it holds, then continue from there.
-      const status = await fetch(`${base}/status?token=${encodeURIComponent(token)}`);
+      const status = await fetchWithWake(`${base}/status?token=${encodeURIComponent(token)}`);
       if (!status.ok) throw error;
       const state = await status.json();
       if (state.received_size <= offset) throw error;
@@ -1283,7 +1319,7 @@ async function uploadResumable(init, token, file, bar, label) {
     label.textContent = `Uploading ${percent}% (${(offset / 1048576).toFixed(1)} of ${(file.size / 1048576).toFixed(1)} MB)`;
   }
   label.textContent = "Upload finished. Reading the video…";
-  const finalize = await fetch(`${base}/finalize?token=${encodeURIComponent(token)}`, { method: "POST" });
+  const finalize = await fetchWithWake(`${base}/finalize?token=${encodeURIComponent(token)}`, { method: "POST" });
   if (!finalize.ok) {
     const payload = await finalize.json().catch(() => null);
     throw new Error(payload?.error?.message || "The upload could not be finalized.");
