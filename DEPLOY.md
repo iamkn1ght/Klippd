@@ -15,6 +15,10 @@ Do the steps in this order: **1 Neon and bucket, 2 Render service, 3 Vercel
 project, 4 set `KLIPPD_CORS_ORIGINS` and redeploy Render, 5 laptop worker**.
 Never commit `.env` files or print secret values.
 
+Live private beta (2026-12-19): web `https://klippd-web.vercel.app`, API
+`https://klippd.onrender.com`. `web/config.js` points to that API. On Render,
+`KLIPPD_CORS_ORIGINS` includes `https://klippd-web.vercel.app`.
+
 The free storage allowance is 1 GB. The API warns the staff Admin page at 80%
 and blocks new uploads with a plain message at the cap. Set
 `KLIPPD_STORAGE_QUOTA_MB=1024` (the default) to match your plan.
@@ -75,9 +79,9 @@ environment, the live provider test has not run.
 | `KLIPPD_STORAGE_ENDPOINT` | S3 endpoint URL from step 1. Leave empty only for AWS S3. |
 | `KLIPPD_STORAGE_ACCESS_KEY` | Storage provider access key |
 | `KLIPPD_STORAGE_SECRET_KEY` | Storage provider secret key |
-| `KLIPPD_API_BASE_URL` | Render service URL, for example `https://klippd-api.onrender.com` (no trailing slash) |
+| `KLIPPD_API_BASE_URL` | Render service URL, for example `https://klippd.onrender.com` (no trailing slash) |
 | `KLIPPD_APP_BASE_URL` | Same Render service URL |
-| `KLIPPD_CORS_ORIGINS` | Leave empty for now. Step 4 sets the Vercel domain. |
+| `KLIPPD_CORS_ORIGINS` | Leave empty for now. Step 4 sets the Vercel domain, for example `https://klippd-web.vercel.app`. |
 | `KLIPPD_TRANSCRIPTION_PROVIDER` | Fixed `groq`. `openai` also works with the same Whisper-compatible adapter. |
 | `KLIPPD_TRANSCRIPTION_BASE_URL` | Fixed `https://api.groq.com/openai/v1` |
 | `KLIPPD_TRANSCRIPTION_MODEL` | Fixed `whisper-large-v3-turbo` |
@@ -102,20 +106,25 @@ network, so `X-Forwarded-For` is trusted only from that peer range), and
 ## 3. Vercel project (web app)
 
 1. In Vercel: **Add New → Project**, import the same GitHub repo.
-   - **Framework Preset**: Other. **Root Directory**: leave the repo root.
+   - **Framework Preset**: Other. **Root Directory**: leave the repo root, or
+     set it to `web`. Both work: the repo root reads `vercel.json` (with
+     `outputDirectory: "web"`); a root of `web` reads `web/vercel.json`. Both
+     files carry the same security headers, CSP, cache rules and `/terms`,
+     `/privacy`, `/takedown` rewrites.
    - **Build Command**: leave empty (or turn Override on and leave it empty).
-     There is no build step; `vercel.json` sets `outputDirectory` to `web`.
+     There is no build step.
    - Deploy.
 2. Set the API base URL in `web/config.js` before deploying:
 
    ```js
    window.KLIPPD_CONFIG = {
-     apiBaseUrl: "https://klippd-api.onrender.com",
+     apiBaseUrl: "https://klippd.onrender.com",
    };
    ```
 
    Use your Render service URL, with no trailing slash. Commit and push, or edit
-   it on Vercel if your project uses the same repo. The app calls the Render
+   it on Vercel if your project uses the same repo. For local FastAPI work,
+   change it back to `""`. The app calls the Render
    API directly for JSON, chunked uploads, status and downloads. No Vercel
    rewrite proxies `/api` or uploads.
 3. `vercel.json` also sends security headers, cache rules, and rewrites
@@ -129,12 +138,12 @@ network, so `X-Forwarded-For` is trusted only from that peer range), and
 ## 4. Set CORS and redeploy Render
 
 1. In Vercel, copy the production URL, for example
-   `https://klippd-beta.vercel.app`.
+   `https://klippd-web.vercel.app`.
 2. In Render → your service → **Environment**, set:
 
    | Variable | Value |
    | --- | --- |
-   | `KLIPPD_CORS_ORIGINS` | `https://klippd-beta.vercel.app` (comma-separated if you also need preview domains; no spaces are required) |
+   | `KLIPPD_CORS_ORIGINS` | `https://klippd-web.vercel.app` (comma-separated if you also need preview domains; no spaces are required) |
 
 3. Save. Render redeploys automatically. If it does not, use **Manual Deploy →
    Deploy latest commit**. Wait for `/health/ready` to return `200`.
