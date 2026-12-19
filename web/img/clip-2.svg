@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 1036" role="img" aria-label="Abstract vertical clip illustration with waveform">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151a23"/><stop offset="0.6" stop-color="#0d1014"/><stop offset="1" stop-color="#060606"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c3ab" stop-opacity="0.5"/><stop offset="1" stop-color="#d9c3ab" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="560" height="1036" rx="28" fill="url(#a)"/>
+  <circle cx="130" cy="240" r="220" fill="url(#b)"/>
+  <g fill="#171c24" stroke="#39414c">
+    <rect x="72" y="668" width="416" height="288" rx="26"/>
+  </g>
+  <g fill="#e85002">
+    <rect x="112" y="814" width="14" height="66" rx="7"/><rect x="144" y="774" width="14" height="146" rx="7"/>
+    <rect x="176" y="736" width="14" height="222" rx="7"/><rect x="208" y="790" width="14" height="114" rx="7"/>
+    <rect x="240" y="706" width="14" height="282" rx="7"/><rect x="272" y="764" width="14" height="166" rx="7"/>
+    <rect x="304" y="726" width="14" height="242" rx="7"/><rect x="336" y="800" width="14" height="94" rx="7"/>
+    <rect x="368" y="750" width="14" height="194" rx="7"/><rect x="400" y="822" width="14" height="50" rx="7"/>
+    <rect x="432" y="788" width="14" height="118" rx="7"/>
+  </g>
+  <circle cx="286" cy="360" r="112" fill="#2a2c2f"/>
+  <circle cx="286" cy="360" r="70" fill="#0b0c0e"/>
+  <path d="M274 326l64 34-64 34z" fill="#f8f1e8"/>
+  <text x="280" y="626" text-anchor="middle" fill="#f3eee8" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="29">WHY WE KEPT</text>
+  <text x="280" y="660" text-anchor="middle" fill="#ff8a4d" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="29">GOING</text>
+  <rect x="32" y="32" width="124" height="42" rx="21" fill="#0b0a09" opacity="0.8"/>
+  <circle cx="58" cy="53" r="7" fill="#e85002"/>
+  <text x="76" y="59" fill="#f4ece4" font-family="DejaVu Sans, Arial, sans-serif" font-size="17">0:32</text>
+</svg>
