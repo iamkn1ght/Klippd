@@ -1998,6 +1998,12 @@ async function adminView() {
       <div class="page-actions"><span class="badge ${status.status === "ok" ? "ok" : "warn"}">${esc(status.status)}</span><button class="btn ghost" id="admin-refresh">Refresh</button></div>
     </div>
 
+    ${status.storage?.warning ? `
+      <div class="card card-pad" style="margin-bottom:20px;border-color:var(--warn)">
+        <strong>${status.storage.warning === "full" ? "Storage is full. New uploads are blocked." : `Storage is at ${status.storage.percent}% of the ${status.storage.limit_mb} MB free limit.`}</strong>
+        <p class="small muted" style="margin-top:6px">Delete old projects or clips to free space. This is the app storage allowance for the free beta.</p>
+      </div>` : ""}
+
     <div class="tiles" style="margin-bottom:24px">
       ${tile("Users", status.users)}
       ${tile("Workspaces", status.workspaces)}
@@ -2005,6 +2011,7 @@ async function adminView() {
       ${tile("Jobs failed", status.queue.failed)}
       ${tile("Workers alive", `${status.workers.active} / ${status.workers.workers.length}`, status.workers.workers.length ? "" : "start the worker")}
       ${tile("Unknown publish", status.publishing.outcome_unknown, "needs a person to check")}
+      ${tile("Storage", status.storage?.limit_bytes ? `${(status.storage.used_bytes / 1048576).toFixed(0)} / ${status.storage.limit_mb} MB` : `${((status.storage?.used_bytes || 0) / 1048576).toFixed(0)} MB`, status.storage?.warning === "full" ? "full - uploads blocked" : status.storage?.warning === "near_limit" ? `${status.storage.percent}% of free limit` : `${status.storage?.percent ?? 0}% used`)}
     </div>
 
     <div class="grid two">

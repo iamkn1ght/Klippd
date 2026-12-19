@@ -7,13 +7,13 @@ from datetime import timedelta
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..constants import ASSET_PENDING, ASSET_READY, PROJECT_IMPORTING
 from ..db import utcnow
-from ..errors import bad_request, not_found, unprocessable
+from ..errors import ApiError, bad_request, not_found, unprocessable
 from ..models import Asset, Project, Upload, User
 from ..security import create_token
 from ..storage import StorageError, get_storage
@@ -36,6 +36,33 @@ DEFAULT_EXTENSIONS = {
     "video/mpeg": ".mpeg",
 }
 UPLOAD_TTL = timedelta(hours=2)
+
+
+def storage_status(db: Session) -> dict:
+    """Used asset storage against the configured free-tier allowance."""
+    settings = get_settings()
+    used = int(
+        db.scalar(
+            select(func.coalesce(func.sum(Asset.file_size), 0)).where(Asset.deleted_at.is_(None))
+        )
+        or 0
+    )
+    limit_mb = max(0, int(settings.storage_quota_mb))
+    limit_bytes = limit_mb * 1024 * 1024 if limit_mb else 0
+    percent = round((used / limit_bytes) * 100, 1) if limit_bytes else None
+    warning = None
+    if limit_bytes:
+        if used >= limit_bytes:
+            warning = "full"
+        elif used >= int(limit_bytes * 0.8):
+            warning = "near_limit"
+    return {
+        "used_bytes": used,
+        "limit_bytes": limit_bytes,
+        "limit_mb": limit_mb,
+        "percent": percent,
+        "warning": warning,
+    }
 
 
 def _safe_suffix(filename: str, mime_type: str) -> str:
@@ -74,6 +101,16 @@ def init_upload(
             "file_too_large",
             f"The file is larger than the {settings.max_upload_mb} MB limit.",
             {"max_bytes": max_bytes},
+        )
+    quota = storage_status(db)
+    limit_bytes = quota["limit_bytes"]
+    if limit_bytes and quota["used_bytes"] + max(0, size) > limit_bytes:
+        free_mb = max(0, limit_bytes - quota["used_bytes"]) // (1024 * 1024)
+        raise ApiError(
+            507,
+            "storage_full",
+            f"Storage is full. Only {free_mb} MB is free. Delete old projects or clips to free space.",
+            {"used_bytes": quota["used_bytes"], "limit_bytes": limit_bytes, "free_bytes": max(0, limit_bytes - quota["used_bytes"])},
         )
 
     upload = Upload(

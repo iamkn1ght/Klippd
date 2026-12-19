@@ -18,6 +18,7 @@ from ..errors import bad_request, not_found
 from ..models import ProcessingJob, User, Workspace, WorkspaceMember
 from ..monitoring import system_status
 from ..schemas import AdminJobOut, AdminUserOut, StaffPatchIn
+from ..services.assets import storage_status
 
 router = APIRouter()
 
@@ -72,6 +73,7 @@ def admin_status(
         {
             "users": int(users),
             "workspaces": int(workspaces),
+            "storage": storage_status(db),
             "stuck_jobs": [_admin_job(db, job).model_dump(mode="json") for job in stuck],
             "failed_jobs": [_admin_job(db, job).model_dump(mode="json") for job in failed],
         }
