@@ -7,6 +7,7 @@ the step fails with a clear code. It never invents transcript text.
 from __future__ import annotations
 
 import mimetypes
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -61,45 +62,82 @@ class StubTranscriber:
         )
 
 
+DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
+MAX_RETRY_AFTER_SECONDS = 60.0
+
+
+def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
+    """Wait time from Retry-After, or a small backoff when the header is absent."""
+    raw = (response.headers.get("retry-after") or "").strip()
+    if raw:
+        try:
+            return max(0.0, min(float(raw), MAX_RETRY_AFTER_SECONDS))
+        except ValueError:
+            pass
+    return float(min(2 ** attempt, 30))
+
+
 class OpenAITranscriber:
-    """OpenAI audio transcription with segment timestamps."""
+    """Whisper-compatible audio transcription with segment timestamps.
+
+    The base URL is configurable so the same adapter works with OpenAI and
+    Groq (``https://api.groq.com/openai/v1`` with ``whisper-large-v3-turbo``).
+    Both return ``verbose_json`` segments with start and end times.
+    """
 
     name = "openai-whisper"
-    endpoint = "https://api.openai.com/v1/audio/transcriptions"
 
-    def __init__(self, api_key: str, model: str = "whisper-1") -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str = "whisper-1",
+        base_url: str = DEFAULT_OPENAI_BASE_URL,
+        *,
+        max_retries: int = 3,
+        sleep=time.sleep,
+    ) -> None:
         self.api_key = api_key
         self.model = model
+        self.endpoint = f"{base_url.rstrip('/')}/audio/transcriptions"
+        self.max_retries = max_retries
+        self.sleep = sleep
 
     def transcribe(self, audio_path: Path) -> TranscriptionResult:
         if not audio_path.is_file():
             raise TranscriptionError("audio_missing", "The extracted audio file is missing.")
-        try:
-            with open(audio_path, "rb") as handle:
-                response = httpx.post(
-                    self.endpoint,
-                    headers={"Authorization": f"Bearer {self.api_key}"},
-                    data={
-                        "model": self.model,
-                        "response_format": "verbose_json",
-                        "timestamp_granularities[]": "segment",
-                    },
-                    files={
-                        "file": (
-                            audio_path.name,
-                            handle,
-                            mimetypes.guess_type(audio_path.name)[0] or "audio/mpeg",
-                        )
-                    },
-                    timeout=1800,
-                )
-        except httpx.HTTPError as exc:
-            raise TranscriptionError("transcription_network", "The transcription service could not be reached.", retryable=True) from exc
+        response: httpx.Response | None = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                with open(audio_path, "rb") as handle:
+                    response = httpx.post(
+                        self.endpoint,
+                        headers={"Authorization": f"Bearer {self.api_key}"},
+                        data={
+                            "model": self.model,
+                            "response_format": "verbose_json",
+                            "timestamp_granularities[]": "segment",
+                        },
+                        files={
+                            "file": (
+                                audio_path.name,
+                                handle,
+                                mimetypes.guess_type(audio_path.name)[0] or "audio/mpeg",
+                            )
+                        },
+                        timeout=1800,
+                    )
+            except httpx.HTTPError as exc:
+                raise TranscriptionError("transcription_network", "The transcription service could not be reached.", retryable=True) from exc
+            if response.status_code == 429:
+                if attempt < self.max_retries:
+                    self.sleep(_retry_after_seconds(response, attempt))
+                    continue
+                raise TranscriptionError("transcription_rate_limited", "The transcription service is rate limited. Try again shortly.", retryable=True)
+            break
+        assert response is not None
 
         if response.status_code == 401:
             raise TranscriptionError("transcription_unauthorized", "The transcription API key was rejected.")
-        if response.status_code == 429:
-            raise TranscriptionError("transcription_rate_limited", "The transcription service is rate limited.", retryable=True)
         if response.status_code >= 500:
             raise TranscriptionError("transcription_unavailable", "The transcription service is unavailable.", retryable=True)
         if response.status_code >= 400:
@@ -115,10 +153,14 @@ class OpenAITranscriber:
             text = (item.get("text") or "").strip()
             if not text:
                 continue
+            start_ms = int(round(float(item.get("start", 0)) * 1000))
+            end_ms = int(round(float(item.get("end", 0)) * 1000))
+            if end_ms <= start_ms:
+                continue
             segments.append(
                 {
-                    "start_ms": int(float(item.get("start", 0)) * 1000),
-                    "end_ms": int(float(item.get("end", 0)) * 1000),
+                    "start_ms": start_ms,
+                    "end_ms": end_ms,
                     "text": text,
                 }
             )
@@ -190,10 +232,14 @@ def get_transcription_provider(settings: Settings) -> TranscriptionProvider:
     if _override is not None:
         return _override
     provider = settings.transcription_provider.lower()
-    if provider == "openai":
+    if provider in {"openai", "groq"}:
         if not settings.transcription_api_key:
             raise ProviderNotConfigured(
                 "KLIPPD_TRANSCRIPTION_API_KEY is empty. Add a key to enable transcription."
             )
-        return OpenAITranscriber(settings.transcription_api_key, settings.transcription_model)
+        return OpenAITranscriber(
+            settings.transcription_api_key,
+            settings.transcription_model,
+            settings.transcription_base_url,
+        )
     return StubTranscriber()
