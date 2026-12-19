@@ -7,7 +7,7 @@ Sections 3 and 8 where they disagree.
 **Current sprint plan and progress:** Section 9.3 (table), Section 9.12 (what
 was built on 2026-12-16, migration `c3d4e5f6a7b8`) and Section 9.13
 (backlog: done and undone for each sprint; private-beta deploy work of
-2026-12-17). 109 tests collected. Overall about 57%.
+2026-12-17 and free-tier work of 2026-12-19). 131 tests collected. Overall about 60%.
 **Product:** AI short-video clipping, publishing and analytics SaaS
 **Promise:** One long video → many clips → human approval → controlled publishing → real metrics
 
@@ -35,8 +35,8 @@ was built on 2026-12-16, migration `c3d4e5f6a7b8`) and Section 9.13
 | Earnings | Submissions, rate, minimum payout, per-clip cap, totals, rejections, last 7 days, best clip, duplicates |
 | Quality | Licensed evaluation set and a usable-clip percentage. Hidden from the menu |
 | Usage | Append-only usage ledger, monthly summary endpoint, optional cap. No price yet |
-| Tests | 109 tests collected: 104 passed, 5 skipped (MinIO tests without env) on SQLite and on PostgreSQL 18, plus a 25-check end-to-end script |
-| Deployment | Files in repo: Dockerfile (FFmpeg and caption fonts), `docker-compose.prod.yml` (api, worker, migrate, postgres, Caddy HTTPS), `.env.production.example`, pg_dump backup and restore scripts, `DEPLOY.md` with rollback, trusted proxy CIDRs, GitHub Actions CI (SQLite and PostgreSQL). Not deployed to a host; Docker, Caddy and CI not run here |
+| Tests | 131 tests collected: 125 passed, 6 skipped on SQLite and 126 passed, 5 skipped on PostgreSQL 18 (skips: MinIO tests without env; PostgreSQL gate on SQLite), plus a 25-check end-to-end script |
+| Deployment | Free-tier files in repo: `vercel.json` for static `web/`, `web/config.js` API URL, `render.yaml` for the free Render API (root `backend`), request-ID logs, startup checks, laptop worker command and exact env tables in `DEPLOY.md`. Also Dockerfile, `docker-compose.prod.yml`, Caddy, backup/restore, CI. Not deployed to Vercel, Render or a host; Docker, Caddy and CI not run here |
 
 **Conclusion:** Stage 1 (clipper tool) is partly built and runs locally. Deployment
 config, CI workflow and DRAFT legal pages are in the repo; no live host yet. Open
@@ -860,33 +860,57 @@ behind a feature flag. D9 setup steps are recorded in 9.6; keys not supplied.
 | Error tracking | In; send to a webhook needs `KLIPPD_ERROR_WEBHOOK_URL` (log only without it) |
 | Terms and takedown | Not built (R6) |
 
-### 9.13 Sprint backlog: done and undone (updated 2026-12-17)
+### 9.13 Sprint backlog: done and undone (updated 2026-12-19)
 
 Sprints match Section 9.3. "Done" means code and tests exist. It does not mean
 a live outside service was tested, unless the row says so. The tree is pushed
 to GitHub (`main`), so this list matches the remote.
 
-Next work in order: deploy the stack on one EC2 server with S3 and a domain when
-keys and DNS are ready (`DEPLOY.md`); review and fill the DRAFT legal pages; then
-Drive Picker and Drive transfer when D9 keys arrive; then R4 clipper UX; then the
-measurement run. On hold: S2 routes and screens, S3 payouts, R9 price. R8 stays
-flag-only.
+Next work in order: deploy the free-tier stack in this order when accounts and
+keys are ready (`DEPLOY.md`): Neon, S3 bucket, Render API, then Vercel web, then
+set `KLIPPD_CORS_ORIGINS` and redeploy; run the live S3 and Neon checks in
+`DEPLOY.md`; review and fill the DRAFT legal pages; then Drive Picker and Drive
+transfer when D9 keys arrive; then R4 clipper UX; then the measurement run. On
+hold: S2 routes and screens, S3 payouts, R9 price. R8 stays flag-only.
 
 | Sprint | Done | Undone |
 | --- | --- | --- |
 | R0 Fixes now (100%) | Link-import fix, plain failure message, job timeout, stuck projects cleared, project "42" cleared, sign-up cut to email and password, copy and text size, nav, D1 orange kept | Nothing open in code. Not checked: failed-jobs count scoped to workspace; stock photo licences in `web/img/` |
 | R1 Data model (100%) | `account_type`, `date_of_birth`, new campaign fields, tables `campaign_assets`, `campaign_members`, `import_jobs`, `usage_ledger`, `proxy_asset_id`, derived project states, unique post link index | Nothing open. `social_posts.media_asset_id` is kept for exports |
-| R2 Import (80%) | Resumable upload, fail timeout and recovery, time range, 720p proxy, 90 minute limit, delete-source route and button, long-audio transcription in 15-minute MP3 chunks under 25 MB with timestamps offset and merged, streamed audio WAV, S3 adapter fixed (streaming upload, ETag/size cache with prune, signed URLs, server-side copy) and tested against MinIO | Drive Picker and Drive cloud-to-cloud transfer (wait on D9 keys). Automatic delete of source after export (retention scripts run by hand only). Live AWS S3 (tested against local MinIO only) |
+| R2 Import (84%) | Resumable upload, fail timeout and recovery, time range, 720p proxy, 90 minute limit, delete-source route and button, long-audio transcription in 15-minute MP3 chunks under 25 MB with timestamps offset and merged, streamed audio WAV, S3 adapter fixed (streaming upload, ETag/size cache with prune, signed URLs, server-side copy) and tested against MinIO; automatic delete of source, proxy and audio after export pack is built (on by default, project page note, audit entry); storage quota guard at 1 GB with admin warning at 80% and upload block at full | Drive Picker and Drive cloud-to-cloud transfer (wait on D9 keys). Live AWS S3 (tested against local MinIO only) |
 | R3 Campaigns and checks (92%) | Full preset fields, brief reader, editable review-and-correct brief form, three check kinds, duplicate guard with DB unique index, lifecycle, ranking hints. Brief edit form viewed in a browser | LLM ranking pass (waits for the evaluation set) |
-| R4 Clipper UX (45%) | 5-item nav, email and password sign-up, age field, copy, larger text, orange kept (D1). All screens viewed at 1440x950 and 390x844; no horizontal overflow | Google sign-in (D9 keys), onboarding with a sample video, swipe review with A/R/E keys, one-tap export and copy caption, low-data mode |
+| R4 Clipper UX (48%) | 5-item nav, email and password sign-up, age field, copy, larger text, orange kept (D1). All 17 screens viewed at 1440x950 and 390x844; no horizontal overflow; "server is waking up" notice after 4 s of slow API and clears when the API answers; cross-origin sign-in, chunked upload, status and download checked in a browser | Google sign-in (D9 keys), onboarding with a sample video, swipe review with A/R/E keys, one-tap export and copy caption, low-data mode |
 | R5 Earnings (98%) | Weekly total, best clip, near-qualifying list, post link and views entry, estimate labels, statuses `pending`/`approved`/`rejected`, `paid` tile removed, duplicate post blocked by DB constraint, note names missing views vs missing rate. Earnings screen viewed in a browser | None open in code |
-| R6 Rights and privacy (55%) | Age 18+ check, no-training warning, delete-source route and button, privacy export and account delete, retention and backup scripts, DRAFT `/terms`, `/privacy` and `/takedown` pages with footer links and placeholder contact; pages describe only code behaviour | Legal review, real contact email, takedown procedure, staff media access reason with audit entry, auto-delete later, verify AI provider no-training and retention terms |
-| R7 Admin, jobs, observability (98%) | Admin ops page, job timeout, structured logs with request IDs, error webhook (`KLIPPD_ERROR_WEBHOOK_URL`) with Slack/Discord/raw JSON payloads, Postgres gate script with full suite on PostgreSQL 18, Dockerfile (FFmpeg and caption fonts), prod compose (api, worker, migrate, postgres, Caddy HTTPS), `.env.production.example`, pg_dump backup/restore scripts, `DEPLOY.md` with rollback, trusted proxy CIDRs so rate limits see real client IPs only from Caddy, GitHub Actions CI (SQLite and PostgreSQL) | Set a real error webhook URL. Run Docker/Caddy stack, run CI on GitHub, deploy to a host, Gate F acceptance sign-off |
+| R6 Rights and privacy (55%) | Age 18+ check, no-training warning, delete-source route and button, automatic source delete after export pack (default on, clear project page note), privacy export and account delete, retention and backup scripts, DRAFT `/terms`, `/privacy` and `/takedown` pages with footer links and placeholder contact; pages describe only code behaviour | Legal review, real contact email, takedown procedure, staff media access reason with audit entry, verify AI provider no-training and retention terms |
+| R7 Admin, jobs, observability (98%) | Admin ops page, job timeout, structured logs with request IDs, error webhook (`KLIPPD_ERROR_WEBHOOK_URL`) with Slack/Discord/raw JSON payloads, Postgres gate script with full suite on PostgreSQL 18, Dockerfile (FFmpeg and caption fonts), prod compose (api, worker, migrate, postgres, Caddy HTTPS), `.env.production.example`, pg_dump backup/restore scripts, `DEPLOY.md` with free-tier runbook first and rollback, trusted proxy CIDRs so rate limits see real client IPs only from the proxy, GitHub Actions CI (SQLite and PostgreSQL), Vercel static config with CSP and cache headers, Render Blueprint with `/health/ready`, CORS origin allow-list (`KLIPPD_CORS_ORIGINS`), Groq/OpenAI-compatible transcription URL, Neon suspend/wake handling and channel_binding cleanup, admin storage warning | Set a real error webhook URL. Run Docker/Caddy stack, run CI on GitHub, deploy to Vercel/Render or a host, run live Neon/S3/Groq checks, Gate F acceptance sign-off |
 | R8 TikTok lane (30%, blocked) | Internal composer fields behind `KLIPPD_FEATURE_TIKTOK_COMPOSER`, `post_options` stored, no live call | TikTok developer app, live post, creator-info fetch, `PULL_FROM_URL`, live privacy and disclosure rules check |
 | R9 Pricing and ledger (25%, on hold) | Usage ledger, hooks, monthly summary endpoint, optional monthly cap | Measurement run for cost per source minute, KES price, free tier size, credit estimate before a job |
 | Quality evaluation gate (70%) | Quality page, `/evaluation` API, seed set, tests | Full measurement run with the usage ledger on (usable-clip rate plus cost per source minute). Licensed videos added by hand |
 | S2 Private campaigns (10%, on hold) | Tables only | Owner campaign routes, source asset upload, member invites, submission review with reasons, UI |
 | S3 Payouts (0%, on hold) | None | Payments partner, escrow, identity, disputes. Needs legal advice first |
+
+**Free-tier private beta work (2026-12-19), per item:**
+
+| Item | Commit | Verified | Not verified |
+| --- | --- | --- | --- |
+| 1 Vercel static web | `9f7a6f4` | `vercel.json`: no build step, static `web/`, security headers and CSP, cache rules, legal rewrites; one value in `web/config.js` (`apiBaseUrl`) read by `web/app.js`; browser calls API host direct, uploads never proxied by Vercel; local FastAPI still serves `web/`; 2 tests pass; `node --check` and JSON parse OK; browser served by a local static stand-in with the same headers and CSP | Real Vercel deploy (no account or token). Production CSP allows `https://*.onrender.com` for API and `https:` for signed media; a custom API domain needs a CSP change. Local browser test added the local HTTP API origin to `connect-src` and `media-src` only in the test server |
+| 2 CORS and sessions | `38d3dba` | `KLIPPD_CORS_ORIGINS` comma list with trailing slash cleanup; explicit methods, headers and exposed headers; sign-in, chunked upload, status, finalize, complete and download work from a second origin in a browser (origin 8020 to API 8011; 35 MB UI upload sent 6 chunks direct to the API origin); 4 CORS tests pass | Real Vercel and Render origins. Session is a Bearer token in `localStorage`, not a cookie, so `allow_credentials=False` is deliberate |
+| 3 Groq transcription | `23b5022` | `transcription_base_url` and `transcription_model` settings (defaults to OpenAI; Groq alias `groq` uses `whisper-large-v3-turbo`); 429 waits per `Retry-After` with backoff; segment timestamp parsing accepts seconds, milliseconds and nested words; chunking kept; 5 mock tests pass | No real Groq call (no key in env) |
+| 4 Neon suspend and free-tier guards | `436f270` | URL cleanup strips `channel_binding` with a warning and maps `postgresql://` to `postgresql+psycopg://`; pool size 5 + 5 overflow, recycle 300 s, `pool_pre_ping`, 3 startup connect retries; storage quota 1024 MB: admin status `near_limit` at 80%, `full` at 100%, upload start returns 507 with plain message when full; admin page shows Storage tile and warning; 4 tests pass | No real Neon project (no URL in env or file) |
+| 5 S3 storage providers | `18868fd` (variables and warning; warning code in `436f270`) | Admin storage warning and 1 GB cap test pass on local disk; exact Neon object storage and Supabase S3 variables are listed in `DEPLOY.md`; earlier MinIO S3 adapter tests pass | No `.env` file or S3 credentials here, so live tests against Neon object storage or Supabase S3 did not run |
+| 6 Auto-delete source after export | `d088d91` | Default on (`KLIPPD_AUTO_DELETE_SOURCE_AFTER_EXPORT`); after export pack zip is built, editor role and above delete source, proxy and audio, keep rendered clips, write `project.source_deleted` audit with automatic flag; API exposes the flag; project page shows clear note; tests for on, off and viewer-denied pass | No live export pack download on the deployed stack |
+| 7 Render API and wake state | `b37a43d` | `render.yaml`: free web service, root `backend`, install/build start, start runs Alembic then Uvicorn on `$PORT`, health `/health/ready`, secrets `sync: false`; `APP_ENV=production` refuses to start without Postgres, S3 and secret keys; `X-Forwarded-For` trusted only from proxy range `10.0.0.0/8`; web app shows "server is waking up" after 4 s and hides it on answer; 5 tests pass; browser slow-API check saw the notice and its removal | Real Render deploy. Render does not publish one fixed proxy range; check and set the trusted range in `DEPLOY.md` after the first deploy |
+| 8 Landing counts | `2ccd96c` | No 1.2M, 480K or 2.4M captions in `web/`; landing page test and browser check pass | - |
+| 9 Tests, Neon check and browser review | this recap commit (no code change) | SQLite: 131 collected, 125 passed, 6 skipped, exit 0. PostgreSQL 18 through `test_postgres.sh`: 126 passed, 5 skipped, exit 0. `node --check web/app.js` and `web/config.js` OK. Chromium at 1440x950 and 390x844 with seeded data: 34 screenshots (17 screens per width), no horizontal overflow, no console errors, project page note, admin Storage tile, DRAFT legal pages, wake notice; cross-origin sign-in, chunked upload (35 MB, 6 chunks), status and signed clip download pass. Temp API on 127.0.0.1:8011 and local static stand-in on 127.0.0.1:8020; no direct-to-API or proxy upload went through the web origin | No Neon URL in the env file or environment, so `alembic upgrade head` and `verify_local.py` were not run against Neon. Not deployed to Vercel or Render. No live Groq call |
+| 10 DEPLOY runbook | `18868fd` | `DEPLOY.md` free-tier steps in order: Render service, Vercel project, set `KLIPPD_CORS_ORIGINS` and redeploy; env tables for Render, Vercel (none), laptop worker and source; Neon, S3, Groq, secrets; live S3/Neon checks; rollback; EC2 runbook kept in appendix; no secrets printed; render test passes | Every live service step (no accounts or keys here) |
+
+**Tests run on 2026-12-19:**
+
+* SQLite full suite: 131 collected, 125 passed, 6 skipped (5 MinIO tests without env; PostgreSQL gate test), exit 0.
+* PostgreSQL 18 through `test_postgres.sh`: 131 collected, 126 passed, 5 skipped (MinIO tests without env), exit 0.
+* `node --check web/app.js` and `node --check web/config.js`: OK.
+* Browser (Chromium via Playwright, temp servers): two origins `http://127.0.0.1:8020` (static web) and `http://127.0.0.1:8011` (API). Sign-in, chunked upload UI (35 MB, 6 chunks), upload status, finalize, complete, signed clip download, wake notice, 34 screenshots at 1440x950 and 390x844, zero console errors after the local test server allowed the local API origin for media. No horizontal overflow.
+* Not run: live Vercel, Render, Neon, Supabase/Neon S3, Groq, Docker build, compose stack, Caddy HTTPS, GitHub Actions, real EC2.
 
 **Private-beta deployment work (2026-12-17), per item:**
 
@@ -923,11 +947,15 @@ Other open items that do not belong to one sprint:
 
 1. Version control is in place since 2026-12-17: repo pushed to
    `https://github.com/iamkn1ght/Klippd` (branch `main`).
-2. Deployment config, CI workflow, backup/restore and runbook are in the repo.
-   Not verified: Docker image, compose stack, Caddy HTTPS, GitHub Actions run and
-   a live EC2/S3 deploy. No host yet.
-3. UI was viewed in a browser on 2026-12-17 at 1440x950 and 390x844 on seeded
-   data. No horizontal overflow. Not viewed: real upload, transcode and publish flows.
+2. Deployment config, CI workflow, backup/restore, free-tier files (`vercel.json`,
+   `render.yaml`, `web/config.js`) and runbook are in the repo. Not verified:
+   Docker image, compose stack, Caddy HTTPS, GitHub Actions run, live Vercel,
+   Render, Neon, Supabase/Neon S3, Groq and a live EC2/S3 deploy. No host yet.
+3. UI was viewed in a browser on 2026-12-17 and 2026-12-19 at 1440x950 and
+   390x844 on seeded data. No horizontal overflow, no console errors. On
+   2026-12-19 a real 35 MB browser chunked upload, status and download ran
+   against the local API. Not viewed: processing of a browser upload (transcode
+   was seeded by the worker), live publish and live provider flows.
 4. Live tests: S3 adapter tested against local MinIO (including signed URLs and
    `copy_to_workspace`); backup/restore tested on temp PostgreSQL 18. Not live
    tested: Google Drive, YouTube API, AWS S3, real transcription, TikTok or
