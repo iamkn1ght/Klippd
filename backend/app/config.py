@@ -130,9 +130,15 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        origins = [item.strip() for item in self.cors_origins.split(",") if item.strip()]
-        if self.app_base_url and self.app_base_url not in origins:
-            origins.append(self.app_base_url.rstrip("/"))
+        """Allowed browser origins from comma-separated KLIPPD_CORS_ORIGINS."""
+        origins: list[str] = []
+        for item in self.cors_origins.split(","):
+            origin = item.strip().rstrip("/")
+            if origin and origin not in origins:
+                origins.append(origin)
+        app_origin = self.app_base_url.strip().rstrip("/")
+        if app_origin and app_origin not in origins:
+            origins.append(app_origin)
         return origins
 
     @property
