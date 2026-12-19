@@ -22,7 +22,7 @@ def status(
     db: Session = Depends(get_db),
 ) -> dict:
     workspace_scoped = {
-        "queue": queue_stats(db),
+        "queue": queue_stats(db, principal.workspace.id),
         "workers": worker_stats(db),
         "publishing": publishing_stats(db, principal.workspace.id),
         "sync": sync_freshness(db, principal.workspace.id),

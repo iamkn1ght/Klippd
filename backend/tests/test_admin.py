@@ -152,18 +152,58 @@ def test_workspace_job_list_is_scoped(client, account):
 
     db = SessionLocal()
     try:
-        enqueue(db, workspace_id=account["workspace_id"], job_type="probe_asset", payload={})
+        mine_job = enqueue(db, workspace_id=account["workspace_id"], job_type="probe_asset", payload={})
+        mark_failed(db, mine_job, code="probe_failed", message="Mine failed.", retryable=False)
+        other_job = enqueue(db, workspace_id=other_ws, job_type="probe_asset", payload={})
+        mark_failed(db, other_job, code="probe_failed", message="Theirs failed.", retryable=False)
+        other_job_id = other_job.id
     finally:
         db.close()
 
     mine = client.get(
-        f"/api/v1/workspaces/{account['workspace_id']}/system/jobs", headers=account["headers"]
+        f"/api/v1/workspaces/{account['workspace_id']}/system/jobs",
+        params={"status": "failed"},
+        headers=account["headers"],
     )
     assert mine.status_code == 200
-    assert len(mine.json()) == 1
+    assert [item["id"] for item in mine.json()] == [mine_job.id]
 
     theirs = client.get(
-        f"/api/v1/workspaces/{other_ws}/system/jobs", headers=other_headers
+        f"/api/v1/workspaces/{other_ws}/system/jobs",
+        params={"status": "failed"},
+        headers=other_headers,
     )
     assert theirs.status_code == 200
-    assert theirs.json() == []
+    assert [item["id"] for item in theirs.json()] == [other_job_id]
+
+    mine_status = client.get(
+        f"/api/v1/workspaces/{account['workspace_id']}/system/status", headers=account["headers"]
+    )
+    assert mine_status.status_code == 200
+    assert mine_status.json()["queue"]["failed"] == 1
+    assert mine_status.json()["queue"]["by_status"].get("failed") == 1
+
+    theirs_status = client.get(
+        f"/api/v1/workspaces/{other_ws}/system/status", headers=other_headers
+    )
+    assert theirs_status.json()["queue"]["failed"] == 1
+    assert theirs_status.json()["queue"]["by_status"].get("failed") == 1
+
+    # Add a second failed job in the other workspace; mine must stay at one.
+    db = SessionLocal()
+    try:
+        extra = enqueue(db, workspace_id=other_ws, job_type="probe_asset", payload={})
+        mark_failed(db, extra, code="probe_failed", message="Extra failed.", retryable=False)
+    finally:
+        db.close()
+    mine_again = client.get(
+        f"/api/v1/workspaces/{account['workspace_id']}/system/status", headers=account["headers"]
+    )
+    assert mine_again.json()["queue"]["failed"] == 1
+    assert mine_again.json()["queue"]["by_status"]["failed"] == 1
+
+    # A member cannot list another workspace's jobs at all.
+    forbidden = client.get(
+        f"/api/v1/workspaces/{other_ws}/system/jobs", headers=account["headers"]
+    )
+    assert forbidden.status_code == 404
