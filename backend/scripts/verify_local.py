@@ -1,7 +1,8 @@
 """End-to-end check against a running local server.
 
-Start the API and the worker first:
-    python -m uvicorn app.main:app --host 127.0.0.1 --port 8011
+Start the API and the worker first. Set KLIPPD_API_BASE_URL and
+KLIPPD_APP_BASE_URL to the same base URL when the port is not 8000:
+    KLIPPD_API_BASE_URL=http://127.0.0.1:8011 KLIPPD_APP_BASE_URL=http://127.0.0.1:8011 python -m uvicorn app.main:app --host 127.0.0.1 --port 8011
     python -m app.worker
 
 Then run:
@@ -74,7 +75,7 @@ def main() -> None:
     project_id = project.json()["id"]
     patched = client.patch(
         f"/api/v1/workspaces/{workspace}/projects/{project_id}",
-        json={"settings": {"target_clips": 2, "min_clip_seconds": 5, "max_clip_seconds": 9}},
+        json={"settings": {"target_clips": 5, "min_clip_seconds": 5, "max_clip_seconds": 9}},
         headers=headers,
     )
     check("update project settings", patched.status_code == 200, patched.text[:300])
