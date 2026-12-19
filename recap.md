@@ -36,13 +36,13 @@ was built on 2026-12-16, migration `c3d4e5f6a7b8`) and Section 9.13
 | Quality | Licensed evaluation set and a usable-clip percentage. Hidden from the menu |
 | Usage | Append-only usage ledger, monthly summary endpoint, optional cap. No price yet |
 | Tests | 131 tests collected: 125 passed, 6 skipped on SQLite and 126 passed, 5 skipped on PostgreSQL 18 (skips: MinIO tests without env; PostgreSQL gate on SQLite), plus a 25-check end-to-end script |
-| Deployment | Free-tier files in repo: `vercel.json` for static `web/`, `web/config.js` API URL, `render.yaml` for the free Render API (root `backend`), request-ID logs, startup checks, laptop worker command and exact env tables in `DEPLOY.md`. Also Dockerfile, `docker-compose.prod.yml`, Caddy, backup/restore, CI. Not deployed to Vercel, Render or a host; Docker, Caddy and CI not run here |
+| Deployment | Live free-tier private beta since 2026-12-19: web `https://klippd-web.vercel.app` on Vercel, API `https://klippd.onrender.com` on Render. Render `/health/ready` returns `database: ok` with Neon. `web/config.js` points to the Render API. Both `vercel.json` (repo root) and `web/vercel.json` (root directory `web`) carry the same headers, CSP and legal rewrites. Also Dockerfile, `docker-compose.prod.yml`, Caddy, backup/restore, CI. Docker, Caddy and CI not run here |
 
-**Conclusion:** Stage 1 (clipper tool) is partly built and runs locally. Deployment
-config, CI workflow and DRAFT legal pages are in the repo; no live host yet. Open
-work: deploy on one host with S3, review legal pages, Drive cloud-to-cloud import,
-clipper phone UX, real platform access, cost measurement, and the open owner
-decisions in Section 9.6.
+**Conclusion:** Stage 1 (clipper tool) is partly built and runs locally. The
+free-tier private beta is live on Vercel and Render with Neon. Open work: run a
+real end-to-end live flow with the laptop worker and S3, review legal pages,
+Drive cloud-to-cloud import, clipper phone UX, real platform access, cost
+measurement, and the open owner decisions in Section 9.6.
 
 ---
 
@@ -866,9 +866,8 @@ Sprints match Section 9.3. "Done" means code and tests exist. It does not mean
 a live outside service was tested, unless the row says so. The tree is pushed
 to GitHub (`main`), so this list matches the remote.
 
-Next work in order: deploy the free-tier stack in this order when accounts and
-keys are ready (`DEPLOY.md`): Neon, S3 bucket, Render API, then Vercel web, then
-set `KLIPPD_CORS_ORIGINS` and redeploy; run the live S3 and Neon checks in
+Next work in order: run a real live flow on `https://klippd-web.vercel.app`
+with an account, laptop worker and S3 bucket; run the live S3 and Neon checks in
 `DEPLOY.md`; review and fill the DRAFT legal pages; then Drive Picker and Drive
 transfer when D9 keys arrive; then R4 clipper UX; then the measurement run. On
 hold: S2 routes and screens, S3 payouts, R9 price. R8 stays flag-only.
@@ -893,16 +892,16 @@ hold: S2 routes and screens, S3 payouts, R9 price. R8 stays flag-only.
 
 | Item | Commit | Verified | Not verified |
 | --- | --- | --- | --- |
-| 1 Vercel static web | `9f7a6f4` | `vercel.json`: no build step, static `web/`, security headers and CSP, cache rules, legal rewrites; one value in `web/config.js` (`apiBaseUrl`) read by `web/app.js`; browser calls API host direct, uploads never proxied by Vercel; local FastAPI still serves `web/`; 2 tests pass; `node --check` and JSON parse OK; browser served by a local static stand-in with the same headers and CSP | Real Vercel deploy (no account or token). Production CSP allows `https://*.onrender.com` for API and `https:` for signed media; a custom API domain needs a CSP change. Local browser test added the local HTTP API origin to `connect-src` and `media-src` only in the test server |
-| 2 CORS and sessions | `38d3dba` | `KLIPPD_CORS_ORIGINS` comma list with trailing slash cleanup; explicit methods, headers and exposed headers; sign-in, chunked upload, status, finalize, complete and download work from a second origin in a browser (origin 8020 to API 8011; 35 MB UI upload sent 6 chunks direct to the API origin); 4 CORS tests pass | Real Vercel and Render origins. Session is a Bearer token in `localStorage`, not a cookie, so `allow_credentials=False` is deliberate |
+| 1 Vercel static web | `9f7a6f4`, `8981d16` | `vercel.json` at repo root and `web/vercel.json` for a Vercel project with root directory `web`: no build step, static `web/`, security headers and CSP, cache rules, legal rewrites; `web/config.js` points to `https://klippd.onrender.com`; live Vercel site sends CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy and HSTS on `/` and CSP on `/terms`; `/app.js` cache `max-age=3600`; `/terms`, `/privacy`, `/takedown` return 200; 2 config tests pass; `node --check` and JSON parse OK | Live sign-in, upload and playback not run with an account. A custom API domain needs a CSP change. Local browser test added the local HTTP API origin to `connect-src` and `media-src` only in the test server |
+| 2 CORS and sessions | `38d3dba` | `KLIPPD_CORS_ORIGINS` comma list with trailing slash cleanup; explicit methods, headers and exposed headers; local two-origin browser test: sign-in, 35 MB chunked upload (6 chunks direct to API origin), status, finalize, complete and download pass. Live `https://klippd-web.vercel.app` origin: sign-in preflight returns 200 with `access-control-allow-origin`; a sign-in POST with an unused address returns 401 with `access-control-allow-origin` and `access-control-expose-headers`; 4 CORS tests pass | Session is a Bearer token in `localStorage`, not a cookie, so `allow_credentials=False` is deliberate. Live real-account sign-in not run |
 | 3 Groq transcription | `23b5022` | `transcription_base_url` and `transcription_model` settings (defaults to OpenAI; Groq alias `groq` uses `whisper-large-v3-turbo`); 429 waits per `Retry-After` with backoff; segment timestamp parsing accepts seconds, milliseconds and nested words; chunking kept; 5 mock tests pass | No real Groq call (no key in env) |
 | 4 Neon suspend and free-tier guards | `436f270` | URL cleanup strips `channel_binding` with a warning and maps `postgresql://` to `postgresql+psycopg://`; pool size 5 + 5 overflow, recycle 300 s, `pool_pre_ping`, 3 startup connect retries; storage quota 1024 MB: admin status `near_limit` at 80%, `full` at 100%, upload start returns 507 with plain message when full; admin page shows Storage tile and warning; 4 tests pass | No real Neon project (no URL in env or file) |
 | 5 S3 storage providers | `18868fd` (variables and warning; warning code in `436f270`) | Admin storage warning and 1 GB cap test pass on local disk; exact Neon object storage and Supabase S3 variables are listed in `DEPLOY.md`; earlier MinIO S3 adapter tests pass | No `.env` file or S3 credentials here, so live tests against Neon object storage or Supabase S3 did not run |
 | 6 Auto-delete source after export | `d088d91` | Default on (`KLIPPD_AUTO_DELETE_SOURCE_AFTER_EXPORT`); after export pack zip is built, editor role and above delete source, proxy and audio, keep rendered clips, write `project.source_deleted` audit with automatic flag; API exposes the flag; project page shows clear note; tests for on, off and viewer-denied pass | No live export pack download on the deployed stack |
-| 7 Render API and wake state | `b37a43d` | `render.yaml`: free web service, root `backend`, install/build start, start runs Alembic then Uvicorn on `$PORT`, health `/health/ready`, secrets `sync: false`; `APP_ENV=production` refuses to start without Postgres, S3 and secret keys; `X-Forwarded-For` trusted only from proxy range `10.0.0.0/8`; web app shows "server is waking up" after 4 s and hides it on answer; 5 tests pass; browser slow-API check saw the notice and its removal | Real Render deploy. Render does not publish one fixed proxy range; check and set the trusted range in `DEPLOY.md` after the first deploy |
+| 7 Render API and wake state | `b37a43d` | `render.yaml`: free web service, root `backend`, install/build start, start runs Alembic then Uvicorn on `$PORT`, health `/health/ready`, secrets `sync: false`; `APP_ENV=production` refuses to start without Postgres, S3 and secret keys; `X-Forwarded-For` trusted only from proxy range `10.0.0.0/8`; web app shows "server is waking up" after 4 s and hides it on answer; 5 tests pass; browser slow-API check saw the notice and its removal; live `https://klippd.onrender.com/health/ready` returns 200 with `{"status":"ok","database":"ok","version":"0.1.0"}` | Live upload and worker flow not run. Render does not publish one fixed proxy range; check and set the trusted range in `DEPLOY.md` after the first deploy |
 | 8 Landing counts | `2ccd96c` | No 1.2M, 480K or 2.4M captions in `web/`; landing page test and browser check pass | - |
-| 9 Tests, Neon check and browser review | this recap commit (no code change) | SQLite: 131 collected, 125 passed, 6 skipped, exit 0. PostgreSQL 18 through `test_postgres.sh`: 126 passed, 5 skipped, exit 0. `node --check web/app.js` and `web/config.js` OK. Chromium at 1440x950 and 390x844 with seeded data: 34 screenshots (17 screens per width), no horizontal overflow, no console errors, project page note, admin Storage tile, DRAFT legal pages, wake notice; cross-origin sign-in, chunked upload (35 MB, 6 chunks), status and signed clip download pass. Temp API on 127.0.0.1:8011 and local static stand-in on 127.0.0.1:8020; no direct-to-API or proxy upload went through the web origin | No Neon URL in the env file or environment, so `alembic upgrade head` and `verify_local.py` were not run against Neon. Not deployed to Vercel or Render. No live Groq call |
-| 10 DEPLOY runbook | `18868fd` | `DEPLOY.md` free-tier steps in order: Render service, Vercel project, set `KLIPPD_CORS_ORIGINS` and redeploy; env tables for Render, Vercel (none), laptop worker and source; Neon, S3, Groq, secrets; live S3/Neon checks; rollback; EC2 runbook kept in appendix; no secrets printed; render test passes | Every live service step (no accounts or keys here) |
+| 9 Tests, Neon check and browser review | `533627a` | SQLite: 131 collected, 125 passed, 6 skipped, exit 0. PostgreSQL 18 through `test_postgres.sh`: 126 passed, 5 skipped, exit 0. `node --check web/app.js` and `web/config.js` OK. Chromium at 1440x950 and 390x844 with seeded data: 34 screenshots (17 screens per width), no horizontal overflow, no console errors, project page note, admin Storage tile, DRAFT legal pages, wake notice; cross-origin sign-in, chunked upload (35 MB, 6 chunks), status and signed clip download pass. Temp API on 127.0.0.1:8011 and local static stand-in on 127.0.0.1:8020; no direct-to-API or proxy upload went through the web origin | Live sign-in/upload/signed download not run. No direct `alembic upgrade head` or `verify_local.py` run against Neon (live health says database ok). No live Groq call |
+| 10 DEPLOY runbook | `18868fd` | `DEPLOY.md` free-tier steps in order: Render service, Vercel project, set `KLIPPD_CORS_ORIGINS` and redeploy; env tables for Render, Vercel (none), laptop worker and source; Neon, S3, Groq, secrets; live S3/Neon checks; rollback; EC2 runbook kept in appendix; 7 targeted config/render tests pass after the live URL update; no secrets printed | Live S3 and Groq flows and worker job not run |
 
 **Tests run on 2026-12-19:**
 
@@ -910,7 +909,13 @@ hold: S2 routes and screens, S3 payouts, R9 price. R8 stays flag-only.
 * PostgreSQL 18 through `test_postgres.sh`: 131 collected, 126 passed, 5 skipped (MinIO tests without env), exit 0.
 * `node --check web/app.js` and `node --check web/config.js`: OK.
 * Browser (Chromium via Playwright, temp servers): two origins `http://127.0.0.1:8020` (static web) and `http://127.0.0.1:8011` (API). Sign-in, chunked upload UI (35 MB, 6 chunks), upload status, finalize, complete, signed clip download, wake notice, 34 screenshots at 1440x950 and 390x844, zero console errors after the local test server allowed the local API origin for media. No horizontal overflow.
-* Not run: live Vercel, Render, Neon, Supabase/Neon S3, Groq, Docker build, compose stack, Caddy HTTPS, GitHub Actions, real EC2.
+* Not run on that date: Docker build, compose stack, Caddy HTTPS, GitHub Actions, real EC2.
+
+**Live free-tier deployment (2026-12-19, after `8981d16`):**
+
+* Web: `https://klippd-web.vercel.app` serves `config.js` with `apiBaseUrl: "https://klippd.onrender.com"`; `/`, `/terms`, `/privacy`, `/takedown` return 200; security headers and CSP are present. The live Vercel project uses root directory `web`, so the first live deploy ignored the root `vercel.json`; `web/vercel.json` now supplies the same headers, cache rules and rewrites. Both config files are checked by `tests/test_vercel_config.py`.
+* API: `https://klippd.onrender.com/health/ready` returns 200 with `{"status":"ok","database":"ok","version":"0.1.0"}`. Preflight from `https://klippd-web.vercel.app` returns 200 with that allow-origin. A sign-in POST with an unused address returns 401 with the allow-origin and exposed headers. No account or other production data was created.
+* Not verified live: sign-in with a real account, sign-up, upload to S3, worker processing, transcription, playback, download, publish. No Neon/S3/Groq credentials are in this workspace. Docker, Caddy, CI and EC2 still not run.
 
 **Private-beta deployment work (2026-12-17), per item:**
 
@@ -947,10 +952,12 @@ Other open items that do not belong to one sprint:
 
 1. Version control is in place since 2026-12-17: repo pushed to
    `https://github.com/iamkn1ght/Klippd` (branch `main`).
-2. Deployment config, CI workflow, backup/restore, free-tier files (`vercel.json`,
-   `render.yaml`, `web/config.js`) and runbook are in the repo. Not verified:
-   Docker image, compose stack, Caddy HTTPS, GitHub Actions run, live Vercel,
-   Render, Neon, Supabase/Neon S3, Groq and a live EC2/S3 deploy. No host yet.
+2. Deployment: live free-tier private beta on Vercel (`https://klippd-web.vercel.app`)
+   and Render (`https://klippd.onrender.com`), with Render health `database: ok`.
+   Web config, headers, legal routes and CORS preflight are verified live. Not
+   verified live: real-account sign-in, sign-up, S3 upload, worker job,
+   transcription, playback, download, publish. Docker image, compose stack,
+   Caddy HTTPS, GitHub Actions run, live EC2/S3 and live Groq are not run.
 3. UI was viewed in a browser on 2026-12-17 and 2026-12-19 at 1440x950 and
    390x844 on seeded data. No horizontal overflow, no console errors. On
    2026-12-19 a real 35 MB browser chunked upload, status and download ran
