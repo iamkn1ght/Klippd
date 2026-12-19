@@ -35,9 +35,14 @@ def build_pack(db: Session, project: Project) -> tuple[bytes, dict]:
     missing: list[str] = []
     requirement_lines: list[str] = []
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        from . import contact as contact_service
+
         for index, clip in enumerate(clips, start=1):
             asset = db.get(Asset, clip.rendered_asset_id) if clip.rendered_asset_id else None
             name = f"{index:02d}-{_safe_name(clip.title, clip.id[:8])}"
+            if contact_service.clip_suspension_reason(db, clip):
+                missing.append(f"{name}: suspended")
+                continue
             if asset is None:
                 missing.append(f"{name}: no rendered file")
                 continue

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Contact — Klippd</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e85002'/%3E%3Cpath d='M9 7v18l14-9z' fill='%230b0a09'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/legal/legal.css" />
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <a class="brand" href="/">Klippd</a>
+        <a href="/">Back to home</a>
+      </div>
+      <h1>Contact</h1>
+      <p class="meta">Send a takedown request, a privacy request, or a general message. No sign-in is needed.</p>
+
+      <div class="draft" id="signed-in-note" hidden>
+        <strong>SIGNED IN</strong> — You can use the built-in tools for your data now:
+        <a href="/#/settings">open Settings for export and account deletion</a>.
+      </div>
+
+      <section class="card">
+        <h2>Send a request</h2>
+        <form id="contact-form" novalidate>
+          <div class="field">
+            <label for="c-type">Request type</label>
+            <select id="c-type" name="type">
+              <option value="takedown">Takedown (copyright or rights)</option>
+              <option value="privacy">Privacy (access, export, correction or deletion)</option>
+              <option value="general">General</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-name">Your name</label>
+            <input id="c-name" name="name" maxlength="120" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="c-contact">Reply email or phone <span class="small">(required, never shown publicly)</span></label>
+            <input id="c-contact" name="reply_contact" maxlength="320" required />
+          </div>
+          <div class="field" id="privacy-signed-in" hidden>
+            <p class="small">For a signed-in account, the fastest route for access, export or deletion is
+              <a href="/#/settings">Settings → Export and Delete account</a>. You can still send this request below.</p>
+          </div>
+          <div class="field">
+            <label for="c-description">Description</label>
+            <textarea id="c-description" name="description" maxlength="5000" minlength="10" required></textarea>
+          </div>
+          <div class="field takedown-only">
+            <label for="c-content">Content link or clip id</label>
+            <input id="c-content" name="content_link_or_clip_id" maxlength="1000" />
+          </div>
+          <div class="field takedown-only">
+            <label for="c-relationship">Your relationship to the content</label>
+            <textarea id="c-relationship" name="relationship" maxlength="2000" placeholder="Owner, authorised agent, or other right"></textarea>
+          </div>
+          <div class="field takedown-only">
+            <label class="check"><input type="checkbox" id="c-good-faith" name="good_faith" />
+              I have a good-faith belief that the use is not authorised by the owner, its agent or the law.</label>
+          </div>
+          <div class="field takedown-only">
+            <label for="c-signature">Typed signature</label>
+            <input id="c-signature" name="signature" maxlength="200" />
+          </div>
+          <div class="honeypot" aria-hidden="true">
+            <label for="c-website">Leave this empty</label>
+            <input id="c-website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <div id="turnstile" class="field" hidden></div>
+          <p id="contact-error" class="error" role="alert" hidden></p>
+          <button class="btn" type="submit" id="c-submit">Send request</button>
+        </form>
+      </section>
+
+      <section class="card" id="contact-result" hidden>
+        <h2>Request received</h2>
+        <p>Your reference number:</p>
+        <p class="reference" id="c-reference"></p>
+        <p class="small">Keep the reference and your reply contact. You need both to check the status. Staff never show your reply contact publicly.</p>
+        <h3>What happens next</h3>
+        <ol id="c-next-steps"></ol>
+        <p id="c-privacy-link" hidden><a href="/#/settings">Open Settings for export and account deletion</a></p>
+      </section>
+
+      <section class="card">
+        <h2>Check a request status</h2>
+        <p class="small">Enter the reference number and the same reply contact you used. This shows only the status and the resolution note.</p>
+        <form id="lookup-form" novalidate>
+          <div class="field">
+            <label for="l-reference">Reference number</label>
+            <input id="l-reference" maxlength="40" required />
+          </div>
+          <div class="field">
+            <label for="l-contact">Reply email or phone</label>
+            <input id="l-contact" maxlength="320" required />
+          </div>
+          <p id="lookup-error" class="error" role="alert" hidden></p>
+          <button class="btn" type="submit" id="l-submit">Check status</button>
+        </form>
+        <div id="lookup-result" hidden>
+          <h3>Status</h3>
+          <p id="l-status" class="reference"></p>
+          <h3>Resolution note</h3>
+          <p id="l-note"></p>
+        </div>
+      </section>
+
+      <p class="small">See also the <a href="/terms">Terms of Service</a>,
+        <a href="/privacy">Privacy Policy</a> and <a href="/takedown">Takedown page</a>.</p>
+
+      <footer>
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/takedown">Takedown</a>
+        <a href="/contact">Contact</a>
+        <a href="/">Home</a>
+      </footer>
+    </main>
+    <script src="/config.js"></script>
+    <script src="/legal/contact.js" defer></script>
+  </body>
+</html>

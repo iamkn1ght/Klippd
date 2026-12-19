@@ -16,23 +16,22 @@
       </div>
       <div class="draft">
         <strong>DRAFT</strong> — This page is a draft for the private beta. It is not legal advice.
-        A qualified lawyer must review it before launch. Contact placeholder:
-        <a href="mailto:contact@example.com">contact@example.com</a> (replace before launch).
+        A qualified lawyer must review it before launch. Use the <a href="/contact">contact page</a> for privacy requests.
       </div>
       <h1>Privacy Policy</h1>
-      <p class="meta">Draft for the Klippd private beta. Last updated: 17 December 2026.</p>
+      <p class="meta">Draft for the Klippd private beta. Last updated: 19 December 2026.</p>
 
       <h2>1. Who is responsible</h2>
       <p>
-        Klippd is operated by <strong>[LEGAL OPERATOR NAME AND ADDRESS]</strong>. Privacy
-        questions and requests go to <a href="mailto:contact@example.com">contact@example.com</a>
-        (placeholder).
+        Klippd is operated by <strong>[LEGAL OPERATOR NAME AND ADDRESS]</strong>. Send privacy
+        requests through the <a href="/contact">contact page</a> (choose Privacy) or use the
+        signed-in tools in Settings.
       </p>
 
       <h2>2. What we collect</h2>
       <h3>Account data</h3>
       <ul>
-        <li>email address, a password hash (scrypt, never the plain password), display name and an optional time zone;</li>
+        <li>sign-in address, a password hash (scrypt, never the plain password), display name and an optional time zone;</li>
         <li>date of birth when you enter it at sign-up, used to check the 18+ rule; optional account type;</li>
         <li>sign-in time, account creation time and whether the account has staff access.</li>
       </ul>
@@ -51,18 +50,41 @@
         <li>post ids, post links, publish status and metrics the platform returns (for example views, likes, comments, shares, watch time, followers). Missing values are stored as missing.</li>
       </ul>
       <p>The workspace export does not include provider tokens.</p>
+      <h3>Contact and takedown requests</h3>
+      <p>
+        When you send a request through the <a href="/contact">contact page</a>, we store the
+        request type, your name, the reply email or phone you give, your description, and, for
+        takedowns, the content link or clip id, your relationship to the content, the good-faith
+        confirmation and your typed signature. We also store a reference number, status,
+        staff notes, resolution note, handler, timestamps and an audit history of changes.
+      </p>
+      <p>
+        We use this data to review and answer your request, to suspend or restore content when
+        a takedown or safety review requires it, to keep an audit trail, and to meet legal
+        obligations. Your reply contact is required for status lookup and is never shown
+        publicly. The public status lookup needs the reference number and the same reply
+        contact, and returns only the status and resolution note. Staff can open user media
+        only after typing a reason, which is stored in the audit log and shown in Admin.
+      </p>
+      <p>
+        We keep contact requests for <strong>12 months</strong> by default. The operator can set
+        a different period, or set it to 0 to turn deletion off. The retention script removes
+        older contact requests and their audit events.
+      </p>
       <h3>Operational and security data</h3>
       <ul>
         <li>server logs with request ids, job events and error details;</li>
         <li>your IP address, used in memory by the rate limiter and in normal web server logs;</li>
-        <li>if an error webhook is configured, the error type, message, request id, job id and small context are sent to that webhook (for example Slack or Discord).</li>
+        <li>if an error webhook is configured, the error type, message, request id, job id and small context are sent to that webhook (for example Slack or Discord);</li>
+        <li>if the operator turns on Cloudflare Turnstile for the contact form, Turnstile receives your IP address and browser challenge data to block spam. Turnstile is off by default.</li>
+        <li>if the operator sets a Discord webhook for contact requests, only the reference number, request type and time are sent. Names, reply contacts and descriptions are never sent.</li>
       </ul>
       <h3>Browser storage</h3>
       <p>
-        The web app stores your sign-in token, workspace id and analytics day setting in
-        your browser's local storage. It does not set advertising cookies. The landing page
-        loads the Inter font from Google Fonts, which receives your IP address and normal
-        request data. The Google Drive picker script and the selected Drive file download
+        The web app stores your sign-in token, workspace id, analytics day setting and low-data
+        preference in your browser's local storage. It does not set advertising cookies. The
+        landing page loads the Inter font from Google Fonts, which receives your IP address and
+        normal request data. The Google Drive picker script and the selected Drive file download
         run in your browser only when you use Drive import.
       </p>
 
@@ -72,6 +94,7 @@
         <li>to process your videos into clips and captions, and to transcribe audio when a provider is configured;</li>
         <li>to publish clips only after a person approves them and confirms the post;</li>
         <li>to show platform metrics and earnings estimates;</li>
+        <li>to review contact, privacy and takedown requests, answer them, and suspend or restore content during a review;</li>
         <li>to debug failures and support you;</li>
         <li>to comply with the law and enforce our terms.</li>
       </ul>
@@ -82,12 +105,14 @@
 
       <h2>4. Who receives data</h2>
       <ul>
-        <li><strong>Amazon S3</strong> (or the S3-compatible storage configured by the operator): stores your media files in the operator's bucket.</li>
-        <li><strong>OpenAI</strong>: when transcription is enabled, compressed audio chunks are sent to the OpenAI transcription API (whisper-1) to make a transcript. Do not upload audio you cannot send to this provider.</li>
+        <li><strong>S3-compatible storage</strong> (the provider configured by the operator): stores your media files in the operator's bucket.</li>
+        <li><strong>Groq or OpenAI</strong>: when transcription is enabled, compressed audio chunks are sent to the transcription API to make a transcript. Do not upload audio you cannot send to this provider.</li>
         <li><strong>Social platforms</strong> (for example TikTok or YouTube, when enabled): a clip, caption/text and post settings are sent when you confirm publishing; the platform returns account and post metrics.</li>
         <li><strong>Google</strong>: the Drive picker and Drive download happen in your browser; your Google token stays in the browser. Klippd receives the video file through your browser upload. The landing page requests Google Fonts.</li>
         <li><strong>Error webhook</strong> (if the operator sets one): error details go to the configured Slack, Discord or collector URL.</li>
-        <li><strong>Hosting provider and operator staff</strong>: the server runs on the operator's cloud host; staff with server access can read the database and storage for operations and support.</li>
+        <li><strong>Discord contact webhook</strong> (if configured): only the new request reference, type and time go to that webhook.</li>
+        <li><strong>Cloudflare Turnstile</strong> (only if enabled by the operator): your IP address and challenge data go to Cloudflare to block spam.</li>
+        <li><strong>Hosting provider and operator staff</strong>: the server runs on the operator's cloud host; staff with server access can read the database and storage for operations and support. Staff media access needs a typed reason and is logged.</li>
       </ul>
       <p>
         Your data may be processed in countries other than yours, depending on where the
@@ -96,14 +121,17 @@
 
       <h2>5. Retention and deletion</h2>
       <p>
-        The code does not delete media automatically by default (the retention setting is 0).
-        The operator can run the retention script by hand, or set a retention period.
+        The code does not delete media automatically by default (the media retention setting is 0).
+        The operator can run the retention script by hand, or set a retention period. Contact
+        requests default to 12 months; 0 turns that rule off. The retention script removes old
+        contact requests and their audit events, stale jobs, old audit rows, expired uploads and
+        old media when the matching setting is above 0.
       </p>
       <ul>
         <li>"Delete source" removes the source video, analysis proxy and extracted audio files and their asset records. Rendered clips stay.</li>
         <li>Purging a project removes its stored files, project, assets, clips, candidates, uploads, jobs and related post rows.</li>
         <li>Purging a workspace removes its projects, stored files, connections, posts, jobs, audit rows, members and the workspace.</li>
-        <li>Deleting your account replaces your email with a non-routable placeholder, removes your password hash and purges workspaces you own when no other owner remains. If another owner shares a workspace, you must transfer ownership or leave it first.</li>
+        <li>Deleting your account replaces your sign-in address with a non-routable placeholder, removes your password hash and purges workspaces you own when no other owner remains. If another owner shares a workspace, you must transfer ownership or leave it first.</li>
       </ul>
       <p>
         Backups, cloud storage versioning and server logs may keep copies for a limited
@@ -113,26 +141,27 @@
 
       <h2>6. Security</h2>
       <p>
-        Traffic uses HTTPS through Caddy. Passwords are hashed with scrypt. Session tokens
-        are signed. Provider tokens are encrypted at rest with the server secret key. Roles
-        limit access inside a workspace, and rate limits slow abuse. No system is fully
-        secure; tell us at the contact email if you find a problem.
+        Traffic uses HTTPS. Passwords are hashed with scrypt. Session tokens are signed.
+        Provider tokens are encrypted at rest with the server secret key. Roles limit access
+        inside a workspace, and rate limits slow abuse. The contact form has rate limits, a
+        hidden honeypot field, field length limits and optional Turnstile. No system is fully
+        secure; tell us through the <a href="/contact">contact page</a> if you find a problem.
       </p>
 
       <h2>7. Your choices</h2>
       <ul>
         <li>Settings lets you update your display name, time zone, export a workspace as JSON, export your account as JSON, purge a workspace you own, and delete your account.</li>
         <li>You can delete a source video without deleting rendered clips, or purge a project you own.</li>
-        <li>For other requests, contact <a href="mailto:contact@example.com">contact@example.com</a> (placeholder).</li>
+        <li>For other privacy requests, use the <a href="/contact">contact page</a> (choose Privacy). A signed-in user sees a link to the export and delete tools.</li>
       </ul>
 
       <h2>8. Children</h2>
-      <p>Klippd is not for anyone under 18. The sign-up flow enforces this when a date of birth is given. Contact us if you think a minor has an account.</p>
+      <p>Klippd is not for anyone under 18. The sign-up flow enforces this when a date of birth is given. Use the contact page if you think a minor has an account.</p>
 
       <h2>9. Changes and contact</h2>
       <p>
         We may update this policy and will change the date above. Questions or requests:
-        <a href="mailto:contact@example.com">contact@example.com</a> (placeholder). See also the
+        use the <a href="/contact">contact page</a>. See also the
         <a href="/terms">Terms of Service</a> and the <a href="/takedown">Takedown page</a>.
       </p>
 
@@ -140,6 +169,7 @@
         <a href="/terms">Terms</a>
         <a href="/privacy">Privacy</a>
         <a href="/takedown">Takedown</a>
+        <a href="/contact">Contact</a>
         <a href="/">Home</a>
       </footer>
     </main>

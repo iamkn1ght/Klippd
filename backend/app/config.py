@@ -100,6 +100,8 @@ class Settings(BaseSettings):
     rate_limit_upload_window_seconds: int = 3600
     rate_limit_publish_requests: int = 60
     rate_limit_publish_window_seconds: int = 3600
+    rate_limit_contact_requests: int = 5
+    rate_limit_contact_window_seconds: int = 3600
 
     # Monitoring thresholds.
     worker_stale_after_seconds: int = 120
@@ -111,6 +113,8 @@ class Settings(BaseSettings):
     retention_days: int = 0
     retention_audit_log_days: int = 365
     retention_job_days: int = 30
+    # Contact requests default to 12 months. Zero turns the rule off.
+    contact_retention_days: int = 365
 
     # Job retry policy and timeout.
     job_max_attempts: int = 3
@@ -129,6 +133,12 @@ class Settings(BaseSettings):
 
     # Error tracking webhook. Empty means log only, no outbound call.
     error_webhook_url: str = ""
+    # Discord webhook for new contact requests. Only reference, type and time go out.
+    contact_discord_webhook_url: str = ""
+    # Optional Cloudflare Turnstile on the public contact form. Off by default.
+    contact_turnstile_enabled: bool = False
+    contact_turnstile_site_key: str = ""
+    contact_turnstile_secret_key: str = ""
 
     # Internal TikTok composer fields, behind a flag until the developer app is approved.
     feature_tiktok_composer: bool = False

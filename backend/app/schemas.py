@@ -6,7 +6,7 @@ import json
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class ApiModel(BaseModel):
@@ -156,6 +156,8 @@ class ProjectOut(ApiModel):
     error_code: str | None
     error_message: str | None
     settings: dict[str, Any] = {}
+    suspended_at: datetime | None = None
+    suspension_reason: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -171,6 +173,8 @@ class ProjectOut(ApiModel):
             error_code=row.error_code,
             error_message=row.error_message,
             settings=_loads(row.settings_json, {}),
+            suspended_at=getattr(row, "suspended_at", None),
+            suspension_reason=getattr(row, "suspension_reason", None),
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
@@ -291,6 +295,8 @@ class ClipOut(ApiModel):
     approved_version_id: str | None
     rendered_asset_id: str | None
     error_message: str | None
+    suspended_at: datetime | None = None
+    suspension_reason: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -793,7 +799,186 @@ class AccountAnalyticsOut(BaseModel):
     stale: bool
 
 
+# ------------------------------------------------------------- contact
+class ContactRequestIn(BaseModel):
+    type: Literal["takedown", "privacy", "general"]
+    name: str = Field(min_length=1, max_length=120)
+    reply_contact: str = Field(min_length=3, max_length=320)
+    description: str = Field(min_length=10, max_length=5000)
+    content_link_or_clip_id: str | None = Field(default=None, max_length=1000)
+    relationship: str | None = Field(default=None, max_length=2000)
+    good_faith: bool = False
+    signature: str | None = Field(default=None, max_length=200)
+    website: str = Field(default="", max_length=200)  # honeypot field
+    turnstile_token: str | None = Field(default=None, max_length=4096)
+
+    @field_validator("name", "reply_contact", "description", "content_link_or_clip_id", "relationship", "signature")
+    @classmethod
+    def _strip_text(cls, value):
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+    @field_validator("reply_contact")
+    @classmethod
+    def _contact_format(cls, value: str) -> str:
+        cleaned = value.strip()
+        if "@" in cleaned:
+            local, _, domain = cleaned.partition("@")
+            if not local or "." not in domain or " " in cleaned:
+                raise ValueError("Enter a valid email address or phone number.")
+            return cleaned
+        digits = "".join(ch for ch in cleaned if ch.isdigit())
+        if not 7 <= len(digits) <= 20:
+            raise ValueError("Enter a valid email address or phone number.")
+        return cleaned
+
+    @field_validator("signature")
+    @classmethod
+    def _takedown_signature(cls, value, info):
+        if info.data.get("type") == "takedown" and not (value or "").strip():
+            raise ValueError("A typed signature is required for a takedown request.")
+        return value
+
+    @field_validator("relationship")
+    @classmethod
+    def _takedown_relationship(cls, value, info):
+        if info.data.get("type") == "takedown" and not (value or "").strip():
+            raise ValueError("Describe your relationship to the content for a takedown request.")
+        return value
+
+    @field_validator("good_faith")
+    @classmethod
+    def _takedown_good_faith(cls, value, info):
+        if info.data.get("type") == "takedown" and not value:
+            raise ValueError("Confirm the good-faith statement for a takedown request.")
+        return value
+
+    @model_validator(mode="after")
+    def _takedown_required(self):
+        if self.type == "takedown":
+            if not (self.content_link_or_clip_id or "").strip():
+                raise ValueError("A content link or clip id is required for a takedown request.")
+            if not (self.relationship or "").strip():
+                raise ValueError("Describe your relationship to the content for a takedown request.")
+            if not self.good_faith:
+                raise ValueError("Confirm the good-faith statement for a takedown request.")
+            if not (self.signature or "").strip():
+                raise ValueError("A typed signature is required for a takedown request.")
+        return self
+
+
+class ContactCreatedOut(BaseModel):
+    reference: str
+    type: str
+    status: str
+    next_steps: list[str]
+    privacy_tools_url: str | None = None
+
+
+class ContactLookupIn(BaseModel):
+    reference: str = Field(min_length=4, max_length=40)
+    reply_contact: str = Field(min_length=3, max_length=320)
+
+    @field_validator("reference", "reply_contact")
+    @classmethod
+    def _strip_text(cls, value: str) -> str:
+        return value.strip()
+
+
+class ContactStatusOut(BaseModel):
+    status: str
+    resolution_note: str | None
+
+
+class ContactEventOut(BaseModel):
+    id: str
+    action: str
+    actor_user_id: str | None
+    actor_name: str | None = None
+    details: dict[str, Any] = {}
+    created_at: datetime
+
+
+class AdminContactOut(BaseModel):
+    id: str
+    reference: str
+    type: str
+    status: str
+    name: str
+    reply_contact: str
+    description: str
+    content_link_or_clip_id: str | None
+    relationship: str | None
+    good_faith: bool
+    signature: str | None
+    handled_by: str | None
+    handled_by_name: str | None = None
+    staff_notes: str | None
+    resolution_note: str | None
+    created_at: datetime
+    updated_at: datetime
+    events: list[ContactEventOut] = Field(default_factory=list)
+
+
+class AdminContactPatchIn(BaseModel):
+    status: Literal["new", "in_review", "actioned", "rejected", "closed"] | None = None
+    staff_notes: str | None = Field(default=None, max_length=5000)
+    resolution_note: str | None = Field(default=None, max_length=5000)
+
+
+class SuspendTargetIn(BaseModel):
+    target_type: Literal["clip", "project"]
+    target_id: str = Field(min_length=1, max_length=36)
+    reason: str = Field(min_length=2, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, value: str) -> str:
+        return value.strip()
+
+
+class ReverseSuspensionIn(BaseModel):
+    target_type: Literal["clip", "project"]
+    target_id: str = Field(min_length=1, max_length=36)
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class SuspensionOut(BaseModel):
+    target_type: str
+    target_id: str
+    suspended: bool
+    suspended_at: datetime | None = None
+    reason: str | None = None
+
+
 # --------------------------------------------------------------------- admin
+class StaffMediaAccessIn(BaseModel):
+    reason: str = Field(min_length=2, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, value: str) -> str:
+        return value.strip()
+
+
+class StaffMediaAccessOut(BaseModel):
+    asset_id: str
+    url: str
+    expires_at: datetime
+    reason: str
+
+
+class AdminStaffMediaAccessOut(BaseModel):
+    id: str
+    actor_user_id: str | None
+    actor_name: str | None = None
+    asset_id: str | None
+    workspace_id: str | None
+    reason: str | None
+    created_at: datetime
+
+
 class StaffPatchIn(BaseModel):
     is_staff: bool
 

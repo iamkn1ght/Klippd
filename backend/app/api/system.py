@@ -32,6 +32,7 @@ def status(
             "media_days": get_settings().retention_days,
             "job_days": get_settings().retention_job_days,
             "audit_log_days": get_settings().retention_audit_log_days,
+            "contact_request_days": get_settings().contact_retention_days,
         },
     }
     return workspace_scoped

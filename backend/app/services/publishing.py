@@ -48,6 +48,7 @@ from ..schemas import PublishPreviewOut
 from ..storage import get_storage
 from .social import access_token_for, get_connection, mark_needs_reauth
 from .projects import recompute_project_status
+from . import contact as contact_service
 
 
 def _normalize_hashtags(hashtags: list[str]) -> list[str]:
@@ -112,6 +113,9 @@ def preview(
     publish_mode: str | None = None,
 ) -> PublishPreviewOut:
     _require_approved(clip)
+    suspended = contact_service.clip_suspension_reason(db, clip)
+    if suspended:
+        raise contact_service.suspension_error(suspended)
     if connection.workspace_id != clip.workspace_id:
         raise not_found("Connection")
     provider = get_provider(connection.platform_key)
@@ -192,6 +196,9 @@ def confirm(
     post_options: dict[str, Any] | None = None,
 ) -> SocialPost:
     _require_approved(clip)
+    suspended = contact_service.clip_suspension_reason(db, clip)
+    if suspended:
+        raise contact_service.suspension_error(suspended)
     if connection.workspace_id != clip.workspace_id:
         raise not_found("Connection")
     if connection.connection_status != CONN_CONNECTED:
@@ -342,6 +349,9 @@ def handle_publish_post(db: Session, job) -> dict:
     db.commit()
 
     try:
+        suspended = contact_service.clip_suspension_reason(db, clip)
+        if suspended:
+            raise JobFailure("content_suspended", "The clip or its project is suspended during a review.")
         if clip.approved_at is None or clip.approved_version_id != post.content_version_id:
             raise JobFailure("approval_missing", "The clip is no longer approved for this version.")
         token = access_token_for(db, connection)
