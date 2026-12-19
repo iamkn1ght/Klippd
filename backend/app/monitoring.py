@@ -37,14 +37,20 @@ def record_heartbeat(db: Session, worker_name: str, processed_jobs: int) -> Work
     return row
 
 
-def queue_stats(db: Session) -> dict:
+def queue_stats(db: Session, workspace_id: str | None = None) -> dict:
+    conditions = [] if workspace_id is None else [ProcessingJob.workspace_id == workspace_id]
     rows = db.execute(
-        select(ProcessingJob.status, func.count()).group_by(ProcessingJob.status)
+        select(ProcessingJob.status, func.count())
+        .where(*conditions)
+        .group_by(ProcessingJob.status)
     ).all()
     counts = {status: int(count) for status, count in rows}
     oldest_pending = db.scalar(
         select(ProcessingJob.created_at)
-        .where(ProcessingJob.status.in_(["pending", "retrying"]))
+        .where(
+            *conditions,
+            ProcessingJob.status.in_(["pending", "retrying"]),
+        )
         .order_by(ProcessingJob.created_at)
         .limit(1)
     )
