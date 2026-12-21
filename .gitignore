@@ -5,6 +5,10 @@ __pycache__/
 backend/data/
 backend/.env
 .env
+backend/.env.tigris
+.env.tigris
+backend/.env.s3
+.env.s3
 backups/
 .tmp-*/
 .tmp-*.png
