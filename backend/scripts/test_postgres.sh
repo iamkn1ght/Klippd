@@ -28,7 +28,7 @@ if [ -n "${KLIPPD_TEST_DATABASE_URL:-}" ]; then
   exit 0
 fi
 
-if command -v docker >/dev/null 2>&1 && [ -f ../docker-compose.yml ]; then
+if command -v docker >/dev/null 2>&1 && [ -f ../docker-compose.yml ] && docker info >/dev/null 2>&1; then
   echo "Starting PostgreSQL with Docker Compose..."
   docker compose -f ../docker-compose.yml up -d postgres minio
   for _ in $(seq 1 30); do

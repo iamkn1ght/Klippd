@@ -11,19 +11,41 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install FFmpeg and caption fonts
         run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Show Python and FFmpeg versions
+        run: |
+          python --version
+          which python
+          ffmpeg -version | head -3
+          if ffmpeg -hide_banner -filters 2>/dev/null | grep -q " subtitles "; then
+            echo "subtitles filter: present"
+          else
+            echo "subtitles filter: MISSING"
+          fi
       - name: Install Python packages
-        run: pip install -r backend/requirements.txt
+        working-directory: backend
+        run: pip install -r requirements.txt
       - name: Run tests (SQLite)
         working-directory: backend
-        run: python -m pytest -q -p no:logging
+        run: |
+          set -o pipefail
+          python -m pytest -x -vv --tb=short -rfE -p no:logging 2>&1 | tee pytest-sqlite.log
+      - name: Upload test log (SQLite)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-sqlite-log
+          path: backend/pytest-sqlite.log
+          if-no-files-found: ignore
 
   pytest-postgres:
     name: Tests on PostgreSQL 16
@@ -50,19 +72,41 @@ jobs:
       KLIPPD_SECRET_KEY: test-secret-key-0123456789-abcdefghijklmnop
       KLIPPD_STORAGE_PROVIDER: local
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install FFmpeg and caption fonts
         run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Show Python and FFmpeg versions
+        run: |
+          python --version
+          which python
+          ffmpeg -version | head -3
+          if ffmpeg -hide_banner -filters 2>/dev/null | grep -q " subtitles "; then
+            echo "subtitles filter: present"
+          else
+            echo "subtitles filter: MISSING"
+          fi
       - name: Install Python packages
-        run: pip install -r backend/requirements.txt
+        working-directory: backend
+        run: pip install -r requirements.txt
       - name: Apply migrations on PostgreSQL
         working-directory: backend
         run: python -m alembic upgrade head
       - name: Run tests (PostgreSQL)
         working-directory: backend
-        run: python -m pytest -q -p no:logging
+        run: |
+          set -o pipefail
+          python -m pytest -x -vv --tb=short -rfE -p no:logging 2>&1 | tee pytest-postgres.log
+      - name: Upload test log (PostgreSQL)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-postgres-log
+          path: backend/pytest-postgres.log
+          if-no-files-found: ignore
