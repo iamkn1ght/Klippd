@@ -9,6 +9,8 @@ backend/.env.tigris
 .env.tigris
 backend/.env.s3
 .env.s3
+backend/.env.worker
+.env.worker
 backups/
 .tmp-*/
 .tmp-*.png
