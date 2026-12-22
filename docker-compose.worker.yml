@@ -1,0 +1,32 @@
+# Klippd worker for a Windows laptop with Docker Desktop (WSL 2).
+# It connects to Neon and Tigris from .env.worker and runs the same Dockerfile
+# image as the server (FFmpeg and DejaVu caption fonts included).
+#
+# First copy .env.worker.example to .env.worker and fill the real values.
+# Start:  docker compose -f docker-compose.worker.yml up -d --build
+# Logs:   docker compose -f docker-compose.worker.yml logs -f worker
+# Stop:   docker compose -f docker-compose.worker.yml down
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: klippd-worker:latest
+    env_file:
+      - .env.worker
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    init: true
+    cpus: 2
+    mem_limit: 4g
+    stop_grace_period: 30s
+    volumes:
+      - klippd_worker_data:/app/backend/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  klippd_worker_data:
