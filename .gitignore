@@ -5,6 +5,12 @@ __pycache__/
 backend/data/
 backend/.env
 .env
+# Any other local env file; the example templates stay tracked.
+.env.*
+!.env.*.example
+backend/.env.*
+!backend/.env.example
+!backend/.env.*.example
 backend/.env.tigris
 .env.tigris
 backend/.env.s3
