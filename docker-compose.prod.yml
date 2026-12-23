@@ -2,7 +2,7 @@
 # Usage: cp .env.production.example .env, fill it, then:
 #   docker compose -f docker-compose.prod.yml build
 #   docker compose -f docker-compose.prod.yml up -d
-# See DEPLOY.md for setup, backup, restore and rollback.
+# See the operating notes for setup, backup, restore and rollback.
 name: klippd
 
 services:

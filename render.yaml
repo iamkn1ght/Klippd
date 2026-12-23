@@ -1,5 +1,5 @@
 # Render Blueprint for the Klippd API (free web service).
-# The worker runs on your laptop with Docker; see DEPLOY.md.
+# The worker runs in its own container.
 services:
   - type: web
     name: klippd-api

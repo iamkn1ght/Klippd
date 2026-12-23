@@ -14,8 +14,7 @@ backend/.env.worker
 backups/
 .tmp-*/
 .tmp-*.png
-.cloud-attachments/
-.freebuff/
 *.log
 .DS_Store
 Thumbs.db
+internal/
