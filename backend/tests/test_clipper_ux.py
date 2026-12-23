@@ -29,4 +29,4 @@ def test_swipe_review_export_copy_low_data_and_clear_stages_are_in_the_app():
     styles = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
     assert ".swipe-card" in styles and ".stage-progress" in styles
     tokens = (ROOT / "web" / "tokens.css").read_text(encoding="utf-8")
-    assert "--brand: #e85002" in tokens
+    assert "--orange: #E85002" in tokens and "--brand: var(--orange)" in tokens

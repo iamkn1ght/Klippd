@@ -590,11 +590,11 @@ function landingView() {
               <div class="lg-visual lg-chart-visual">
                 <span class="tag">Views</span>
                 <svg class="lg-chart" viewBox="0 0 260 96" preserveAspectRatio="none" aria-hidden="true">
-                  <g stroke="#262626" stroke-width="1">
+                  <g class="lg-chart-grid" stroke-width="1">
                     <line x1="0" y1="18" x2="260" y2="18" /><line x1="0" y1="48" x2="260" y2="48" /><line x1="0" y1="78" x2="260" y2="78" />
                   </g>
-                  <polyline points="6,78 45,70 84,62 123,50 162,40 201,28 250,16" fill="none" stroke="#e85002" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                  <g fill="#e85002"><circle cx="6" cy="78" r="2.5" /><circle cx="45" cy="70" r="2.5" /><circle cx="84" cy="62" r="2.5" /><circle cx="123" cy="50" r="2.5" /><circle cx="162" cy="40" r="2.5" /><circle cx="201" cy="28" r="2.5" /><circle cx="250" cy="16" r="3.5" /></g>
+                  <polyline points="6,78 45,70 84,62 123,50 162,40 201,28 250,16" fill="none" class="lg-chart-line" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <g class="lg-chart-dots"><circle cx="6" cy="78" r="2.5" /><circle cx="45" cy="70" r="2.5" /><circle cx="84" cy="62" r="2.5" /><circle cx="123" cy="50" r="2.5" /><circle cx="162" cy="40" r="2.5" /><circle cx="201" cy="28" r="2.5" /><circle cx="250" cy="16" r="3.5" /></g>
                 </svg>
                 <div class="lg-chart-days"><span>Mon</span><span>Fri</span><span>Sun</span></div>
               </div>
@@ -1153,8 +1153,8 @@ async function loadProject(projectId, { first = false } = {}) {
               <div class="meta"><span>${fmtDuration(clip.duration_ms)}</span><span>${esc(clip.aspect_ratio)}</span><span>${esc(clip.start_ms / 1000)}s → ${esc(clip.end_ms / 1000)}s</span></div>
               <h3>${esc(clip.title)}</h3>
               <div class="meta" style="margin-top:8px">${badge(clip.status)} ${clip.approved_at ? `<span>Approved ${fmtDate(clip.approved_at)}</span>` : ""}</div>
-              ${clip.error_message ? `<p class="small" style="color:var(--err)">${esc(clip.error_message)}</p>` : ""}
-              ${clip.suspended_at ? `<p class="small" style="color:var(--err)">Suspended during a review: ${esc(clip.suspension_reason || "reason not given")}</p>` : ""}
+              ${clip.error_message ? `<p class="small inline-err">${esc(clip.error_message)}</p>` : ""}
+              ${clip.suspended_at ? `<p class="small inline-err">Suspended during a review: ${esc(clip.suspension_reason || "reason not given")}</p>` : ""}
               <div class="actions">
                 <a class="btn small" href="#/clips/${clip.id}">Open editor</a>
                 ${!clip.suspended_at && clip.rendered_asset_id ? `<button class="btn ghost small" data-export-clip="${clip.id}" data-export-asset="${clip.rendered_asset_id}" data-export-name="${esc(clip.title)}">Export clip</button>` : ""}
@@ -1324,7 +1324,7 @@ async function loadProject(projectId, { first = false } = {}) {
           <p class="small muted" style="margin-top:8px">${esc(meta.note || "")}</p>
         </div>`;
     } catch (error) {
-      box.innerHTML = `<p class="small" style="margin-top:10px;color:var(--err)">${esc(error.message)}</p>`;
+      box.innerHTML = `<p class="small inline-err" style="margin-top:10px">${esc(error.message)}</p>`;
     }
   });
 
@@ -1375,7 +1375,7 @@ function projectSettingsModal(project, campaigns = []) {
         <div class="field"><label for="s-end">Source end <span class="hint">seconds, optional</span></label><input class="input" id="s-end" type="number" min="1" value="${settings.source_end_seconds ?? ""}" /></div>
       </div>
       <div class="divider"></div>
-      <h3 style="color:var(--err)">Danger zone</h3>
+      <h3 class="inline-err">Danger zone</h3>
       <p class="small muted" style="margin:6px 0 12px">Purging deletes the source video, renders, clips, posts and metrics. It cannot be undone.</p>
       <div class="row" style="justify-content:space-between">
         <button type="button" class="btn danger" id="purge-project">Delete project data</button>
@@ -2028,7 +2028,7 @@ async function connectionsView() {
               <tr>
                 <td><strong>${esc(connection.account_handle || connection.account_display_name || "Unknown")}</strong><div class="tiny muted">${esc(connection.account_type || "")}</div></td>
                 <td>${esc(connection.platform_key)}</td>
-                <td>${badge(connection.connection_status)}${connection.last_error_message ? `<div class="tiny" style="color:var(--err)">${esc(connection.last_error_message)}</div>` : ""}</td>
+                <td>${badge(connection.connection_status)}${connection.last_error_message ? `<div class="tiny inline-err">${esc(connection.last_error_message)}</div>` : ""}</td>
                 <td class="tiny">${esc(connection.granted_scopes.join(", ") || "—")}</td>
                 <td class="tiny">${connection.last_successful_sync_at ? fmtDate(connection.last_successful_sync_at) : "Never"}</td>
                 <td>
@@ -2100,7 +2100,7 @@ async function publishingView() {
                 <td>${esc(post.platform)}<div class="tiny muted">${esc(post.publish_mode)}</div></td>
                 <td style="max-width:320px"><div class="small">${esc(post.post_text.slice(0, 140))}${post.post_text.length > 140 ? "…" : ""}</div>
                   ${post.platform_post_url ? `<a class="tiny" href="${esc(post.platform_post_url)}" target="_blank" rel="noreferrer">Open post</a>` : ""}
-                  ${post.last_error_message ? `<div class="tiny" style="color:var(--err)">${esc(post.last_error_message)}</div>` : ""}
+                  ${post.last_error_message ? `<div class="tiny inline-err">${esc(post.last_error_message)}</div>` : ""}
                 </td>
                 <td>${badge(post.status)}</td>
                 <td class="tiny">${post.scheduled_at ? `Scheduled ${fmtDate(post.scheduled_at)}` : post.published_at ? fmtDate(post.published_at) : fmtDate(post.created_at)}</td>
@@ -2279,7 +2279,7 @@ async function analyticsView() {
         metrics[key] == null ? `<div class="tiny muted">${label}: not available</div>` : `<div class="tiny">${fmtNumber(metrics[key])} ${label}</div>`
       ).join("");
     } catch (error) {
-      slot.innerHTML = `<div class="tiny" style="color:var(--err)">${esc(error.message)}</div>`;
+      slot.innerHTML = `<div class="tiny inline-err">${esc(error.message)}</div>`;
     }
   };
 

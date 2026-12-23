@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 1036" role="img" aria-label="Abstract vertical clip illustration with captions">
-  <defs>
-    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a1a09"/><stop offset="0.55" stop-color="#17100c"/><stop offset="1" stop-color="#070606"/></linearGradient>
-    <radialGradient id="b" cx="0.68" cy="0.24" r="0.58"><stop offset="0" stop-color="#e85002" stop-opacity="0.75"/><stop offset="1" stop-color="#e85002" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="560" height="1036" rx="28" fill="url(#a)"/>
-  <rect width="560" height="1036" rx="28" fill="url(#b)"/>
-  <circle cx="280" cy="360" r="124" fill="#2b1a12"/>
-  <ellipse cx="280" cy="335" rx="72" ry="88" fill="#c78d63"/>
-  <path d="M207 326c-4-76 42-114 96-106 43 7 63 44 54 98-23-30-53-45-92-44-22 1-41 17-58 52z" fill="#19120f"/>
-  <path d="M160 1036c4-190 40-296 120-332 80 36 116 142 120 332z" fill="#211712"/>
-  <path d="M232 720l48 68 48-68 36 316H196z" fill="#e85002"/>
-  <rect x="54" y="842" width="452" height="86" rx="16" fill="#080706" opacity="0.86" stroke="#3b3029"/>
-  <text x="280" y="878" text-anchor="middle" fill="#fff7ef" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="27">THE MISUNDERSTOOD</text>
-  <text x="280" y="910" text-anchor="middle" fill="#ff8a4d" font-family="DejaVu Sans, Arial, sans-serif" font-weight="700" font-size="27">PART OF THE JOB</text>
-  <rect x="32" y="32" width="124" height="42" rx="21" fill="#0b0a09" opacity="0.8"/>
-  <circle cx="58" cy="53" r="7" fill="#e85002"/>
-  <text x="76" y="59" fill="#f4ece4" font-family="DejaVu Sans, Arial, sans-serif" font-size="17">9:16</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 320" role="img" aria-label="Vertical clip preview with captions">
+  <rect width="180" height="320" fill="#000000"/>
+  <rect x="10" y="10" width="160" height="300" rx="16" fill="#333333"/>
+  <circle cx="90" cy="112" r="34" fill="#A7A7A7"/>
+  <path d="M42 202c7-30 24-48 48-48s41 18 48 48z" fill="#646464"/>
+  <rect x="24" y="232" width="132" height="20" rx="6" fill="#E85002"/>
+  <rect x="44" y="262" width="92" height="14" rx="5" fill="#F9F9F9"/>
+  <rect x="24" y="24" width="46" height="14" rx="7" fill="#F16001"/>
 </svg>
