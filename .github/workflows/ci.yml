@@ -39,6 +39,20 @@ jobs:
         run: |
           set -o pipefail
           python -m pytest -x -vv --tb=short -rfE -p no:logging 2>&1 | tee pytest-sqlite.log
+      - name: Show failing test summary (SQLite)
+        if: failure()
+        working-directory: backend
+        run: |
+          if [ ! -f pytest-sqlite.log ]; then echo "No pytest-sqlite.log was written."; exit 0; fi
+          echo "::group::Failing test summary (SQLite)"
+          summary=$(sed -n '/short test summary info/,$p' pytest-sqlite.log | head -80)
+          if [ -n "$summary" ]; then
+            echo "$summary"
+          else
+            echo "No short test summary in the log. Last 50 lines:"
+            tail -n 50 pytest-sqlite.log
+          fi
+          echo "::endgroup::"
       - name: Upload test log (SQLite)
         if: always()
         uses: actions/upload-artifact@v4
@@ -103,6 +117,20 @@ jobs:
         run: |
           set -o pipefail
           python -m pytest -x -vv --tb=short -rfE -p no:logging 2>&1 | tee pytest-postgres.log
+      - name: Show failing test summary (PostgreSQL)
+        if: failure()
+        working-directory: backend
+        run: |
+          if [ ! -f pytest-postgres.log ]; then echo "No pytest-postgres.log was written."; exit 0; fi
+          echo "::group::Failing test summary (PostgreSQL)"
+          summary=$(sed -n '/short test summary info/,$p' pytest-postgres.log | head -80)
+          if [ -n "$summary" ]; then
+            echo "$summary"
+          else
+            echo "No short test summary in the log. Last 50 lines:"
+            tail -n 50 pytest-postgres.log
+          fi
+          echo "::endgroup::"
       - name: Upload test log (PostgreSQL)
         if: always()
         uses: actions/upload-artifact@v4
