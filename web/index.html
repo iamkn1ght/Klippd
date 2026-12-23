@@ -4,34 +4,40 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Klippd — one long video, a week of good clips</title>
+    <title>Klippd — cut long videos into clips that pass the campaign rules</title>
     <meta
       name="description"
-      content="Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns."
+      content="Klippd cuts long videos into vertical 9:16 clips with captions, checks every clip against the campaign rules before export, and keeps your earnings log. Free during beta."
     />
     <meta name="robots" content="index, follow" />
     <meta name="application-name" content="Klippd" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Klippd" />
-    <meta property="og:title" content="Klippd — one long video, a week of good clips" />
+    <meta property="og:title" content="Klippd — clips that pass the campaign rules" />
     <meta
       property="og:description"
-      content="Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns."
+      content="Upload a long video, review suggested vertical clips, check them against the campaign rules, export the pack and log your posts. Free during beta."
     />
-    <meta property="og:image" content="/img/host.svg" />
-    <meta property="og:image:alt" content="A podcast host speaking into a microphone" />
+    <meta property="og:image" content="https://klippd-web.vercel.app/img/social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Klippd logo with the line: clips that pass the campaign rules." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Klippd — one long video, a week of good clips" />
+    <meta name="twitter:title" content="Klippd — clips that pass the campaign rules" />
     <meta
       name="twitter:description"
-      content="Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns."
+      content="Upload a long video, review suggested vertical clips, check them against the campaign rules, export the pack and log your posts. Free during beta."
     />
-    <meta name="twitter:image" content="/img/host.svg" />
+    <meta name="twitter:image" content="https://klippd-web.vercel.app/img/social.png" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/tokens.css?v=6" />
-    <link rel="stylesheet" href="/styles.css?v=7" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e85002'/%3E%3Cpath d='M9 7v18l14-9z' fill='%230b0a09'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/tokens.css?v=7" />
+    <link rel="stylesheet" href="/styles.css?v=8" />
 
     <script type="application/ld+json">
       {
@@ -40,71 +46,14 @@
         "name": "Klippd",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web browser",
-        "description": "Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns.",
+        "description": "Klippd cuts long videos into vertical 9:16 clips with captions, checks every clip against campaign rules before export, and keeps an earnings log.",
         "featureList": [
-          "Clip proposals with a reason for each cut",
-          "9:16 vertical cuts with captions",
-          "Approval queue with an audit trail",
-          "Scheduled publishing through the platform API",
-          "Platform metrics, shown as not available when missing",
-          "Campaign presets with length, hashtags and rate",
-          "Roles: owner, admin, editor, reviewer, viewer"
-        ]
-      }
-    </script>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "Do I review every clip?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. A new clip waits in the review queue. A reviewer approves or rejects it, and the decision is recorded. Publishing waits for that yes."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Where do the numbers come from?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Klippd reads views, watch time and follows from the platform API for the accounts you connect. A value the platform does not return shows as not available."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What can I import?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "A video file from your computer, or a Google Drive file when the server has Drive set up. A pasted YouTube link only fills the title, thumbnail and chapters. You still supply the file."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Who can publish?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "An editor or a higher role. Owner, admin and editor can publish. A reviewer approves clips. A viewer only reads the workspace."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How long is a clip?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "The campaign preset sets the shortest and longest clip, so every cut fits the brief you gave the editor."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Do I install anything?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Klippd runs in the browser. Sign in, connect an account, and start a project."
-            }
-          }
+          "Vertical 9:16 clips with captions",
+          "Suggested clips from a transcript",
+          "Campaign rule check before export: length, vertical format, required text and hashtags, platform, overlay, fan-page rule",
+          "Export pack with clips, captions and rule results",
+          "Earnings log with post links, views and estimates",
+          "Low-data mode"
         ]
       }
     </script>
@@ -124,6 +73,6 @@
       </div>
     </div>
     <script src="/config.js"></script>
-    <script src="/app.js?v=11" defer></script>
+    <script src="/app.js?v=12" defer></script>
   </body>
 </html>

@@ -215,10 +215,10 @@ function stopPoll() {
 /* ------------------------------------------------------------------ seo */
 const SITE = {
   name: "Klippd",
-  title: "Klippd — one long video, a week of good clips",
+  title: "Klippd — cut long videos into clips that pass the campaign rules",
   description:
-    "Klippd cuts one long video into vertical clips, holds every cut for your approval, publishes what you approve, and shows the numbers the platform returns.",
-  image: "/img/host.svg",
+    "Klippd cuts long videos into vertical 9:16 clips with captions, checks every clip against the campaign rules before export, and keeps your earnings log.",
+  image: "/img/social.png",
 };
 
 function setMeta(options = {}) {
@@ -354,59 +354,82 @@ function openOnboarding() {
 
 function landingView() {
   applyLowData();
-  const wave = Array.from({ length: 54 }, (_, index) => {
-    const height = 5 + Math.round(Math.abs(Math.sin(index * 0.61)) * 17 + (index % 4) * 1.4);
-    return `<i${index > 17 && index < 31 ? ' class="on"' : ""} style="height:${Math.min(height, 28)}px"></i>`;
-  }).join("");
-  const arrow = `<svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true"><path d="M3.5 10h12M11 5.5l4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
-  const linkIcon = `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M8.2 11.8l3.6-3.6M7.3 12.7l-1.1 1.1a2.9 2.9 0 0 1-4.1-4.1l3-3a2.9 2.9 0 0 1 4.1 0M12.7 7.3l1.1-1.1a2.9 2.9 0 0 1 4.1 4.1l-3 3a2.9 2.9 0 0 1-4.1 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>`;
-  const tick = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M3 8.4l3.1 3.1L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
-  const icons = {
-    upload: `<path d="M12 16V4m0 0L7 9m5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />`,
-    sparks: `<path d="M11 3l1.6 4.2L17 9l-4.4 1.8L11 15l-1.6-4.2L5 9l4.4-1.8L11 3z" /><path d="M18 14l.8 2.2 2.2.8-2.2.8L18 20l-.8-2.2-2.2-.8 2.2-.8L18 14z" />`,
-    check: `<circle cx="12" cy="12" r="8.5" /><path d="M8.2 12.3l2.6 2.6 5-5.4" />`,
-    send: `<path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z" /><path d="M10 13l4.5-4.5" />`,
-  };
+  const arrow = `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true"><path d="M3.5 10h12M11 5.5l4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+  const arrowCircle = `<span class="lg-arrow-circle" aria-hidden="true">${arrow}</span>`;
+  const okIcon = `<svg class="lg-ico lg-ico-ok" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 8.4l3.1 3.1L13 4.8" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+  const badIcon = `<svg class="lg-ico lg-ico-bad" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke-width="1.9" stroke-linecap="round" /></svg>`;
+  const symbol = (size = 32) => `<svg class="lg-sym" viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true"><rect class="sym-bg" width="36" height="36" rx="10" /><rect class="sym-ink" x="10" y="8" width="4.4" height="20" rx="2.2" /><path class="sym-ink" d="M17 18.4l7.4-9.4h5.2l-8.2 9.4 8.6 9.6h-5.4z" /></svg>`;
+
   const steps = [
-    ["upload", "Bring the source", "Upload a file or pick a file from Google Drive. You confirm you hold the rights before anything is imported."],
-    ["sparks", "Get your cuts", "Klippd reads the transcript, scores each moment for hook and payoff, and cuts vertical clips with captions."],
-    ["check", "Review and approve", "Every clip waits in the queue. Approve it, reject it, or edit the title. Each decision keeps a name and a time."],
-    ["send", "Publish and track", "Post now or pick a time. Klippd sends the clip, then reports the numbers the platform returns."],
+    ["01", "Upload a long video", "Pick a video file from your device. Each source can be up to 90 minutes. Your upload is resumable, so a lost connection does not start it again."],
+    ["02", "Get a transcript", "Klippd writes the transcript with timings when a speech provider is set up. With no provider, you can paste your own transcript lines."],
+    ["03", "Get suggested clips", "Klippd finds moments in the transcript and cuts them to vertical 9:16 clips with captions."],
+    ["04", "Run the rule check", "Every clip is checked against the campaign rules: length, vertical format, required text and hashtags, platform, overlay and the fan-page rule."],
+    ["05", "Approve the clip", "You see each clip before export. Approve, reject or edit it. With the keyboard use A to approve, R to reject and E to edit."],
+    ["06", "Export and log posts", "Export a pack with the clips, captions and the requirements sheet. Then log the post link and views to see an earnings estimate."],
   ];
-  const featIcons = {
-    preset: `<path d="M6 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /><path d="M14 4v5h5" />`,
-    reason: `<path d="M12 3v3M12 18v3M3 12h3M18 12h3" /><circle cx="12" cy="12" r="4" />`,
-    approve: `<circle cx="12" cy="12" r="8.5" /><path d="M8.2 12.3l2.6 2.6 5-5.4" />`,
-    schedule: `<circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3.2 2" />`,
-    rate: `<path d="M4 19V5M4 19h16" /><path d="M8 15l4-5 3 2.6 4-6" />`,
-    roles: `<circle cx="9" cy="9" r="3.2" /><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6S14 16 14.6 19" /><path d="M16 8.2a3 3 0 0 1 0 5.6M17.5 19c-.2-1.6-.6-2.8-1.3-3.8" />`,
-  };
-  const features = [
-    ["preset", "Campaign presets", "Set length, required hashtags, overlay and rate once. A project follows the preset."],
-    ["reason", "A reason for every cut", "Each proposal names the moment and why Klippd picked it. No mystery edits."],
-    ["approve", "Approval queue", "Approve, reject or edit. Publishing stays blocked until a person says yes."],
-    ["schedule", "Publish on a schedule", "Post now or pick a time. Klippd sends the clip through the platform API."],
-    ["rate", "Rates and earnings", "A rate per 1,000 views turns campaign numbers into an earnings estimate, marked as an estimate."],
-    ["roles", "Roles and an audit trail", "Owner, admin, editor, reviewer, viewer. Each approval and each publish is logged."],
+
+  const checks = [
+    ["Length", "34 seconds, inside the 20 to 60 second limit", true],
+    ["Format", "Vertical 1080 x 1920 (9:16)", true],
+    ["Required text", "The caption includes \"Link in bio\"", true],
+    ["Required hashtag", "#klippdpartner is in the caption", true],
+    ["Platform", "TikTok is an allowed destination", true],
+    ["Overlay", "The campaign overlay logo is switched on", true],
+    ["Fan-page rule", "The destination account is not a fan page", false],
+  ];
+
+  const plans = [
+    {
+      name: "Tier 1",
+      hot: false,
+      cta: "Create account",
+      good: [
+        "Long videos up to 90 minutes",
+        "Vertical 9:16 clips with captions",
+        "Rule check before export",
+        "Export pack with captions and requirements",
+      ],
+    },
+    {
+      name: "Tier 2",
+      hot: true,
+      cta: "Join the beta",
+      good: [
+        "Everything in Tier 1",
+        "Campaign presets for length, hashtags, overlay and platform",
+        "Fan-page and duplicate-link checks",
+        "Earnings log with post links, views and estimates",
+      ],
+    },
+    {
+      name: "Tier 3",
+      hot: false,
+      cta: "Create account",
+      good: [
+        "Everything in Tier 2",
+        "Roles for owners, editors, reviewers and viewers",
+        "Staff-reviewed takedown and contact channel",
+        "Source video deleted after export, on by default",
+      ],
+    },
   ];
 
   app.innerHTML = `
   <div class="lg">
     <header class="lg-nav">
       <div class="lg-container lg-nav-inner">
-        <a class="lg-logo" href="#/" aria-label="Klippd home">
-          <span class="lg-logo-mark">K</span><span class="lg-logo-word">Klippd</span>
-        </a>
+        <a class="lg-logo" href="#/" aria-label="Klippd home">${symbol(32)}<span class="lg-logo-word">Klippd</span></a>
         <nav class="lg-nav-links" aria-label="Sections">
-          <a href="#/" data-scroll="features">Product</a>
           <a href="#/" data-scroll="how">How it works</a>
-          <a href="#/" data-scroll="approval">Approval</a>
-          <a href="#/" data-scroll="creators">Creators</a>
-          <a href="#/" data-scroll="faq">FAQ</a>
+          <a href="#/" data-scroll="rules">Rule check</a>
+          <a href="#/" data-scroll="earnings">Earnings log</a>
+          <a href="#/" data-scroll="pricing">Pricing</a>
+          <a href="#/" data-scroll="limits">Limits</a>
         </nav>
         <div class="lg-nav-cta">
           <a class="lg-signin" href="#/signin">Sign in</a>
-          <a class="lg-btn lg-btn-brand" href="#/signup">Get started ${arrow}</a>
+          <a class="lg-btn lg-btn-brand" href="#/signup">Create account</a>
         </div>
       </div>
     </header>
@@ -415,272 +438,257 @@ function landingView() {
       <section class="lg-hero">
         <div class="lg-container lg-hero-grid">
           <div class="lg-hero-copy">
-            <span class="lg-badge"><i></i>Clip review for creators</span>
-            <h1>One long video.<br /><em>A week of good clips.</em></h1>
-            <p class="lg-hero-sub">Klippd finds the moments worth sharing, cuts them to 9:16, and holds every clip for your approval before anything goes live.</p>
-
-            <div class="lg-drop lg-drop-cta">
-              <span class="lg-drop-icon">${linkIcon}</span>
-              <p class="lg-drop-copy">Import from Google Drive or upload a file.</p>
-              <a class="lg-btn lg-btn-brand" href="#/signup">Get free clips ${arrow}</a>
+            <h1>Cut long videos into short clips that pass the campaign rules.</h1>
+            <p class="lg-hero-sub">Klippd is for clippers who cut long videos into short clips for campaigns, and for creators who repurpose their own videos. It checks every clip against the campaign's rules before you export, and keeps your earnings log.</p>
+            <div class="lg-hero-cta">
+              <a class="lg-btn lg-btn-brand lg-btn-lg" href="#/signup">Create account ${arrowCircle}</a>
+              <a class="lg-btn lg-btn-ghost lg-btn-lg" href="#/" data-scroll="rules">See the rule check</a>
             </div>
-            <p class="lg-drop-hint">No card. A person approves every clip.</p>
-
-            <p class="lg-hero-links">
-              <a href="#/signup">Start creating</a><span>·</span><a href="#/" data-scroll="how">See how it works</a>
-            </p>
+            <p class="lg-hero-note">Free during beta. Price announced before beta ends. A person approves every clip.</p>
           </div>
 
-          <div class="lg-editor" aria-label="Preview of the Klippd review screen">
-            <div class="lg-window">
-              <div class="lg-window-bar">
-                <span class="lg-dots"><i></i><i></i><i></i></span>
-                <span>Klippd — Episode 41</span>
-                <span class="lg-live">Draft</span>
-              </div>
-              <div class="lg-window-body">
-                <aside class="lg-rail" aria-hidden="true">
-                  <span class="lg-rail-mark">K</span>
-                  <svg viewBox="0 0 20 20" class="on"><path d="M4 10.5L10 5l6 5.5V16h-4v-4H8v4H4z" /></svg>
-                  <svg viewBox="0 0 20 20"><rect x="3.5" y="4.5" width="13" height="11" rx="2" /><path d="M3.5 8.5h13" /></svg>
-                  <svg viewBox="0 0 20 20"><rect x="3.5" y="4.5" width="13" height="11" rx="2" /><path d="M8.5 7.5l4 2.5-4 2.5z" /></svg>
-                  <svg viewBox="0 0 20 20"><path d="M4 16V9M8.5 16V5M13 16v-5M17 16V7" /></svg>
-                </aside>
-                <div class="lg-main">
-                  <div class="lg-statusbar">
-                    <span><i class="ready"></i>Ready for review</span>
-                    <span><i class="ok"></i>Approved</span>
-                    <span><i class="pub"></i>Published</span>
-                  </div>
-                  <div class="lg-top">
-                    <div class="lg-media">
-                      <img src="/img/host.svg" alt="A podcast host speaking into a microphone" />
-                      <span class="lg-ratio">9:16</span>
-                      <div class="lg-play"><span class="tri"></span><span>0:00 / 59:04</span><span class="track"></span></div>
-                    </div>
-                    <div class="lg-side">
-                      <div class="lg-side-head"><span>Clips</span><span>4 of 6</span></div>
-                      <div class="lg-thumbs">
-                        <div class="lg-thumb"><img src="/img/clip-1.svg" alt="" /><span>0:45</span></div>
-                        <div class="lg-thumb"><img src="/img/clip-2.svg" alt="" /><span>0:32</span></div>
-                        <div class="lg-thumb"><img src="/img/clip-3.svg" alt="" /><span>0:48</span></div>
-                      </div>
-                      <div class="lg-rows">
-                        <div class="lg-row"><span class="t">The part about burnout</span><span class="lg-tag ok">Approved</span></div>
-                        <div class="lg-row"><span class="t">Why we quit</span><span class="lg-tag ready">Review</span></div>
-                        <div class="lg-row"><span class="t">What changed in 2026</span><span class="lg-tag pub">Live</span></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="lg-wave" aria-hidden="true">${wave}</div>
+          <div class="lg-shot" aria-label="Example Klippd clip screen">
+            <div class="lg-shot-bar">
+              <span class="lg-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>Campaign: April launch</span>
+              <span class="lg-pill pending">Pending review</span>
+            </div>
+            <div class="lg-shot-body">
+              <div class="lg-phone">
+                <div class="lg-phone-video">
+                  <span class="lg-phone-tag">9:16</span>
+                  <div class="lg-phone-caption">"Start with the price, not the features."</div>
+                  <div class="lg-phone-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 </div>
+                <div class="lg-phone-meta"><span>Clip 2 of 5</span><span>0:34</span></div>
+              </div>
+              <div class="lg-shot-side">
+                <p class="lg-shot-label">Rule check</p>
+                <ul class="lg-check-list">
+                  <li class="pass">${okIcon}<span>Length: 34 seconds</span></li>
+                  <li class="pass">${okIcon}<span>Vertical 9:16</span></li>
+                  <li class="pass">${okIcon}<span>Required hashtag</span></li>
+                  <li class="pass">${okIcon}<span>Required text</span></li>
+                  <li class="fail">${badIcon}<span>Fan-page rule</span></li>
+                </ul>
+                <div class="lg-shot-actions">
+                  <span class="lg-btn lg-btn-brand lg-btn-sm">Approve</span>
+                  <span class="lg-btn lg-btn-ghost lg-btn-sm">Edit</span>
+                </div>
+                <p class="lg-example">Example data</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="lg-process" id="how" aria-label="How Klippd works">
-        <div class="lg-container">
-          <div class="lg-process-head">
-            <div>
-              <p class="lg-eyebrow">The workflow</p>
-              <h2 class="lg-h2">From source file to posted clip, <em>with a person in charge.</em></h2>
-            </div>
-            <p class="lg-process-note">Klippd does the finding, the cutting and the queueing. You keep the call on what goes live.</p>
+      <section class="lg-flow" id="how">
+        <div class="lg-container lg-flow-grid">
+          <div class="lg-flow-head">
+            <h2>From long video to export pack in six steps.</h2>
+            <p>You bring the video and the campaign brief. Klippd finds the moments, cuts the clips and checks the rules. You keep the final say on every clip.</p>
           </div>
-          <div class="lg-process-grid">
-            ${steps.map(([icon, title, text], index) => `
-              <article class="lg-step">
-                <div class="lg-step-top">
-                  <span class="num">${String(index + 1).padStart(2, "0")}</span>
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>
-                </div>
-                <h3>${title}</h3>
-                <p>${text}</p>
-              </article>`).join("")}
-          </div>
-        </div>
-      </section>
-
-      <section class="lg-section" id="features">
-        <div class="lg-container">
-          <div class="lg-section-head">
-            <p class="lg-eyebrow">Made for the way creators work</p>
-            <h2 class="lg-h2">Fewer rejected clips.<br /><em>More time posting.</em></h2>
-            <p class="lg-lede">Klippd does the routine work of a clip editor, then hands you the decisions. Here is what each part does.</p>
-          </div>
-          <div class="lg-features">
-            ${features.map(([icon, title, text]) => `
-              <article class="lg-feature">
-                <span class="lg-feature-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${featIcons[icon]}</svg></span>
+          <ol class="lg-steps">
+            ${steps.map(([num, title, text]) => `
+              <li class="lg-step">
+                <span class="lg-step-num">${num}</span>
                 <div><h3>${title}</h3><p>${text}</p></div>
-              </article>`).join("")}
-          </div>
+              </li>`).join("")}
+          </ol>
         </div>
       </section>
 
-      <section class="lg-section" id="approval">
-        <div class="lg-container lg-split">
+      <section class="lg-rules" id="rules">
+        <div class="lg-container lg-rules-grid">
           <div>
-            <p class="lg-eyebrow">Human in the loop</p>
-            <h2 class="lg-h2">Nothing goes live<br /><em>without you.</em></h2>
-            <p class="lg-lede">Klippd finds the best moments, but you are always in control. Review, edit and approve before anything is published.</p>
-            <ul class="lg-checks">
-              <li>${tick}<span>Approve or reject every cut, with a reason.</span></li>
-              <li>${tick}<span>Each decision is recorded with a name and a time.</span></li>
-              <li>${tick}<span>Publishing waits for approval. No exceptions.</span></li>
+            <h2>It checks every clip against the campaign rules before you export.</h2>
+            <p class="lg-lede">Set the rules once in a campaign preset. Each clip gets a pass or fail line for every rule, so you see what to fix before you post.</p>
+            <ul class="lg-rule-points">
+              <li>Length, in seconds, inside the range you set.</li>
+              <li>Vertical 9:16 format.</li>
+              <li>Required text and required hashtags in the caption.</li>
+              <li>Allowed platform for the campaign.</li>
+              <li>Overlay required on the clip.</li>
+              <li>Fan-page rule for the destination account.</li>
             </ul>
           </div>
-          <div class="lg-review" aria-label="Example review queue">
-            <div class="lg-review-head">
-              <div><span class="k">Review queue</span><strong>Episode 41 · Burnout</strong></div>
-              <span class="lg-count">2 of 4 approved</span>
+          <div class="lg-panel" aria-label="Example rule check results">
+            <div class="lg-panel-head">
+              <strong>Rule check</strong>
+              <span class="lg-example">Example data</span>
             </div>
-            <div class="lg-review-row">
-              <img src="/img/clip-1.svg" alt="" />
-              <div class="tt"><b>The part about burnout</b><span>0:45 · vertical · hook at 0:04</span></div>
+            <ul class="lg-check-list lg-check-list-lg">
+              ${checks.map(([name, detail, pass]) => `
+                <li class="${pass ? "pass" : "fail"}">
+                  ${pass ? okIcon : badIcon}
+                  <div><b>${name} <span class="lg-result">${pass ? "Pass" : "Fail"}</span></b><span>${detail}</span></div>
+                </li>`).join("")}
+            </ul>
+            <div class="lg-panel-foot">
               <span class="lg-pill approved">Approved</span>
-            </div>
-            <div class="lg-review-row">
-              <img src="/img/clip-2.svg" alt="" />
-              <div class="tt"><b>Why we quit</b><span>0:32 · vertical · question at 0:02</span></div>
-              <span class="lg-pill ready">Ready</span>
-            </div>
-            <div class="lg-review-row">
-              <img src="/img/clip-3.svg" alt="" />
-              <div class="tt"><b>What changed in 2026</b><span>0:48 · vertical · clipped ending</span></div>
+              <span class="lg-pill pending">Pending</span>
               <span class="lg-pill rejected">Rejected</span>
+              <span class="lg-pill neutral">Neutral</span>
             </div>
-            <p class="lg-review-foot">Sam R. approved “The part about burnout” · 2 minutes ago</p>
           </div>
         </div>
       </section>
 
-      <section class="lg-section lg-section-tight" id="product">
+      <section class="lg-review-section">
+        <div class="lg-container lg-review-grid">
+          <div class="lg-panel" aria-label="Example review queue">
+            <div class="lg-panel-head">
+              <strong>Review queue</strong>
+              <span class="lg-example">Example data</span>
+            </div>
+            <ul class="lg-queue">
+              <li>
+                <div class="lg-queue-thumb" aria-hidden="true"><span>0:34</span></div>
+                <div class="lg-queue-copy"><b>Start with the price</b><span>Clip 2 · 9:16 · captions on</span></div>
+                <span class="lg-pill approved">Approved</span>
+              </li>
+              <li>
+                <div class="lg-queue-thumb" aria-hidden="true"><span>0:41</span></div>
+                <div class="lg-queue-copy"><b>Why we raised the price</b><span>Clip 3 · 9:16 · captions on</span></div>
+                <span class="lg-pill pending">Pending</span>
+              </li>
+              <li>
+                <div class="lg-queue-thumb" aria-hidden="true"><span>0:22</span></div>
+                <div class="lg-queue-copy"><b>One bag, one week</b><span>Clip 4 · 9:16 · too short</span></div>
+                <span class="lg-pill rejected">Rejected</span>
+              </li>
+            </ul>
+            <div class="lg-keys" aria-label="Keyboard shortcuts">
+              <span><kbd>A</kbd> Approve</span><span><kbd>R</kbd> Reject</span><span><kbd>E</kbd> Edit</span>
+            </div>
+          </div>
+          <div>
+            <h2>You approve every clip, then export the pack.</h2>
+            <p class="lg-lede">Clips wait in review. Approve, reject or edit one by one, or open the swipe review and use A, R and E on the keyboard. Export one clip or the whole pack with captions and the requirement results. Copy the caption in one tap and log the post when it goes live.</p>
+            <p class="lg-note">Low-data mode stops previews from loading on slow connections. Turn it on in the sidebar once you sign in.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg-earnings" id="earnings">
+        <div class="lg-container lg-earnings-grid">
+          <div>
+            <h2>Log the post, see an earnings estimate.</h2>
+            <p class="lg-lede">Add the post link and the views you see on the platform. Klippd uses the campaign rate per 1,000 views to show an estimate, marks it as an estimate, and blocks the same post link from being added twice.</p>
+            <p class="lg-note">Estimates are worked out from the rate and views you enter. They are not a payment promise and not a platform report.</p>
+          </div>
+          <div class="lg-panel lg-earnings-panel" aria-label="Example earnings view">
+            <div class="lg-panel-head">
+              <strong>Earnings this week</strong>
+              <span class="lg-example">Example data</span>
+            </div>
+            <div class="lg-earn-total">
+              <span class="lg-earn-label">Estimated total</span>
+              <strong>KES 2,400</strong>
+              <span class="lg-earn-sub">Estimate at KES 60 per 1,000 views</span>
+            </div>
+            <div class="lg-earn-row">
+              <div><b>Best clip</b><span>Why we raised the price</span></div>
+              <div class="lg-earn-num"><b>12,400</b><span>views · KES 744</span></div>
+            </div>
+            <div class="lg-earn-row">
+              <div><b>Near qualifying</b><span>Change the packaging</span></div>
+              <div class="lg-earn-num"><b>9,700</b><span>300 views short of 10,000</span></div>
+            </div>
+            <p class="lg-panel-foot-note">Estimates only. Example data shown.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg-pricing" id="pricing">
         <div class="lg-container">
-          <div class="lg-section-head">
-            <p class="lg-eyebrow">AI capabilities</p>
-            <h2 class="lg-h2">AI that understands<br /><em>every moment.</em></h2>
-            <p class="lg-lede">Three tools do the heavy work. You keep the final say.</p>
+          <div class="lg-pricing-head">
+            <h2>Simple pricing for the beta.</h2>
+            <p>Beta pricing, may change. There is no checkout. Create an account and start clipping.</p>
           </div>
-          <div class="lg-bento">
-            <article class="lg-card">
-              <div class="lg-visual">
-                <span class="tag">9:16</span>
-                <div class="lg-vertical">
-                  <img src="/img/clip-1.svg" alt="" />
-                  <div class="lg-focus"><i></i><i></i><span></span></div>
+          <div class="lg-plans">
+            ${plans.map((plan) => `
+              <article class="lg-plan${plan.hot ? " hot" : ""}">
+                <h3>${plan.name}</h3>
+                <p class="lg-plan-kicker">${plan.hot ? "For clippers running campaigns each week" : plan.name === "Tier 1" ? "For your first campaigns" : "For teams and creators repurposing a back catalogue"}</p>
+                <div class="lg-plan-price">
+                  <strong>Free during beta</strong>
+                  <span>Price announced before beta ends</span>
                 </div>
-              </div>
-              <div><h3>Face-tracking crop</h3><p>Keeps the speaker in frame when the cut goes vertical.</p></div>
-            </article>
-            <article class="lg-card">
-              <div class="lg-visual">
-                <span class="tag">Auto captions</span>
-                <div class="lg-captions">
-                  <span class="w1">THAT IS</span>
-                  <span class="w2">ANIMATED TO</span>
-                  <span class="w3">CRAZY!</span>
-                </div>
-              </div>
-              <div><h3>Kinetic captions</h3><p>Word-by-word captions, timed to the audio and easy to edit.</p></div>
-            </article>
-            <article class="lg-card">
-              <div class="lg-visual lg-chart-visual">
-                <span class="tag">Views</span>
-                <svg class="lg-chart" viewBox="0 0 260 96" preserveAspectRatio="none" aria-hidden="true">
-                  <g class="lg-chart-grid" stroke-width="1">
-                    <line x1="0" y1="18" x2="260" y2="18" /><line x1="0" y1="48" x2="260" y2="48" /><line x1="0" y1="78" x2="260" y2="78" />
-                  </g>
-                  <polyline points="6,78 45,70 84,62 123,50 162,40 201,28 250,16" fill="none" class="lg-chart-line" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                  <g class="lg-chart-dots"><circle cx="6" cy="78" r="2.5" /><circle cx="45" cy="70" r="2.5" /><circle cx="84" cy="62" r="2.5" /><circle cx="123" cy="50" r="2.5" /><circle cx="162" cy="40" r="2.5" /><circle cx="201" cy="28" r="2.5" /><circle cx="250" cy="16" r="3.5" /></g>
-                </svg>
-                <div class="lg-chart-days"><span>Mon</span><span>Fri</span><span>Sun</span></div>
-              </div>
-              <div><h3>Clip performance</h3><p>Views, watch time and follows for every approved clip.</p></div>
-            </article>
+                <div class="lg-plan-divider" aria-hidden="true"></div>
+                <p class="lg-plan-good">Good for</p>
+                <ul class="lg-plan-list">
+                  ${plan.good.map((item) => `<li>${okIcon}<span>${item}</span></li>`).join("")}
+                </ul>
+                <a class="lg-plan-btn" href="#/signup">${plan.cta}${arrowCircle}</a>
+              </article>`).join("")}
+          </div>
+          <div class="lg-price-banner">
+            <p><strong>Not sure which tier fits?</strong> Tell us what you clip and how often, and we will help you choose.</p>
+            <a class="lg-btn lg-btn-dark" href="/contact">Ask us ${arrow}</a>
           </div>
         </div>
       </section>
 
-      <section class="lg-proof" id="creators">
-        <div class="lg-container lg-proof-inner">
-          <div>
-            <p class="lg-proof-title">Creators who review before they publish</p>
-            <div class="lg-crew">
-              <figure><img src="/img/clip-1.svg" alt="" /></figure>
-              <figure><img src="/img/clip-2.svg" alt="" /></figure>
-              <figure><img src="/img/clip-3.svg" alt="" /></figure>
+      <section class="lg-limits" id="limits">
+        <div class="lg-container">
+          <h2>What works today, and what is not here yet.</h2>
+          <div class="lg-limits-grid">
+            <div class="lg-panel">
+              <h3>Available today</h3>
+              <ul class="lg-limits-list">
+                <li>${okIcon}<span>Email and password accounts, with an 18+ age check.</span></li>
+                <li>${okIcon}<span>Direct video upload up to 90 minutes per source.</span></li>
+                <li>${okIcon}<span>Transcript through a configured speech provider, or a manual transcript you paste in.</span></li>
+                <li>${okIcon}<span>Vertical 9:16 clips with captions, cut with FFmpeg.</span></li>
+                <li>${okIcon}<span>Suggested clips from a simple text heuristic. It is a ranking aid, not a prediction.</span></li>
+                <li>${okIcon}<span>Campaign presets and the rule check before export.</span></li>
+                <li>${okIcon}<span>Review queue, swipe review with A/R/E keys, export pack and copy caption.</span></li>
+                <li>${okIcon}<span>Earnings log with post links, views and estimates.</span></li>
+                <li>${okIcon}<span>Low-data mode for slow connections.</span></li>
+                <li>${okIcon}<span>Source video deleted after export, on by default. 1 GB storage allowance per workspace.</span></li>
+              </ul>
+            </div>
+            <div class="lg-panel">
+              <h3>Coming after platform approval</h3>
+              <ul class="lg-limits-list">
+                <li>${badIcon}<span>Google Drive import. Not live yet. Today you upload the video file from your device.</span></li>
+                <li>${badIcon}<span>TikTok publishing through the platform API. Needs an approved developer app.</span></li>
+                <li>${badIcon}<span>YouTube publishing through the platform API. Not connected yet.</span></li>
+                <li>${badIcon}<span>Automatic account and clip analytics from connected platforms.</span></li>
+              </ul>
+              <p class="lg-note">A pasted YouTube link only fills the title, thumbnail and chapters. You still supply the video file.</p>
             </div>
           </div>
-          <!-- Sample quote. Replace with a real creator quote before launch. -->
-          <blockquote class="lg-quote">
-            <p>“Klippd cut my editing time from six hours to forty minutes. I still check every cut before it goes out.”</p>
-            <cite>Maya R. · podcast host</cite>
-          </blockquote>
         </div>
       </section>
 
-      <section class="lg-honest" id="honest">
-        <div class="lg-container lg-honest-grid">
-          <div>
-            <p class="lg-eyebrow">Honest by design</p>
-            <h2 class="lg-h2">The limits are part of the product.</h2>
-            <p class="lg-lede">Klippd says what it does not know. A missing number stays missing, and every clip keeps a name next to it.</p>
-          </div>
-          <div class="lg-honest-cards">
-            <article class="lg-honest-card">
-              <h3>Approval first</h3>
-              <p>Nothing publishes until a person approves it. The decision keeps a name and a time.</p>
-            </article>
-            <article class="lg-honest-card">
-              <h3>No invented numbers</h3>
-              <p>When a platform returns no value, the page shows “not available”. Klippd never fills the gap with a guess.</p>
-            </article>
-            <article class="lg-honest-card">
-              <h3>Estimates are labelled</h3>
-              <p>Earnings show as an estimate, worked out from the rate you set for the campaign.</p>
-            </article>
-            <article class="lg-honest-card">
-              <h3>Your content, your call</h3>
-              <p>You confirm your rights before an import starts, and you can delete a project with its files.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="lg-section" id="faq">
+      <section class="lg-faq-section" id="faq">
         <div class="lg-container lg-faq-grid">
           <div>
-            <p class="lg-eyebrow">Questions</p>
-            <h2 class="lg-h2">Before you <em>start.</em></h2>
-            <p class="lg-lede">Short answers to the questions we get most.</p>
+            <h2>Questions before you start.</h2>
+            <p class="lg-lede">Short answers about the beta.</p>
           </div>
           <div class="lg-faq">
             <details>
               <summary>Do I review every clip?</summary>
-              <p>Yes. A new clip waits in the review queue. A reviewer approves or rejects it, and the decision is recorded. Publishing waits for that yes.</p>
+              <p>Yes. A new clip waits in the review queue. You approve or reject it, and the decision is recorded. Export and publishing wait for that yes.</p>
             </details>
             <details>
-              <summary>Where do the numbers come from?</summary>
-              <p>Klippd reads views, watch time and follows from the platform API for the accounts you connect. A value the platform does not return shows as “not available”.</p>
+              <summary>Where do the rule checks come from?</summary>
+              <p>From the campaign preset you set: clip length, vertical format, required text and hashtags, allowed platform, overlay and the fan-page rule. You can review and edit the brief before you save it.</p>
             </details>
             <details>
-              <summary>What can I import?</summary>
-              <p>A video file from your computer, or a Google Drive file when the server has Drive set up. A pasted YouTube link only fills the title, thumbnail and chapters. You still supply the file.</p>
+              <summary>Is it free?</summary>
+              <p>Klippd is free during beta. The price will be announced before beta ends. There is no checkout on the site.</p>
             </details>
             <details>
-              <summary>Who can publish?</summary>
-              <p>An editor or a higher role. Owner, admin and editor can publish. A reviewer approves clips. A viewer only reads the workspace.</p>
+              <summary>What can I import today?</summary>
+              <p>A video file from your device, up to 90 minutes. Google Drive import and platform publishing are coming after platform approval.</p>
             </details>
             <details>
-              <summary>How long is a clip?</summary>
-              <p>The campaign preset sets the shortest and longest clip, so every cut fits the brief you gave the editor.</p>
-            </details>
-            <details>
-              <summary>Do I install anything?</summary>
-              <p>No. Klippd runs in the browser. Sign in, connect an account, and start a project.</p>
+              <summary>What happens to my source video?</summary>
+              <p>By default Klippd deletes the source video, preview proxy and extracted audio after you export the pack. Rendered clips stay. You can also delete the source yourself from the project.</p>
             </details>
           </div>
         </div>
@@ -689,10 +697,9 @@ function landingView() {
       <section class="lg-cta">
         <div class="lg-container">
           <div class="lg-cta-box">
-            <p class="lg-eyebrow">Start today</p>
-            <h2>Start clipping smarter today.</h2>
-            <p>Turn one long recording into reviewed clips, in one workspace.</p>
-            <a class="lg-btn lg-btn-dark" href="#/signup">Get started free ${arrow}</a>
+            <h2>Start clipping with the rules built in.</h2>
+            <p>Free during beta. Price announced before beta ends.</p>
+            <a class="lg-btn lg-btn-dark" href="#/signup">Create account ${arrowCircle}</a>
           </div>
         </div>
       </section>
@@ -701,36 +708,33 @@ function landingView() {
     <footer class="lg-footer">
       <div class="lg-container lg-footer-grid">
         <div class="lg-footer-brand">
-          <a class="lg-logo" href="#/"><span class="lg-logo-mark">K</span><span class="lg-logo-word">Klippd</span></a>
-          <p>Clips that wait for your yes. Built for creators who publish on purpose.</p>
+          <a class="lg-logo" href="#/" aria-label="Klippd home">${symbol(30)}<span class="lg-logo-word">Klippd</span></a>
+          <p>Long videos in, clips that pass the campaign rules out. You approve every clip.</p>
         </div>
         <div>
           <h4>Product</h4>
-          <a href="#/" data-scroll="features">Capabilities</a>
-          <a href="#/" data-scroll="approval">Review queue</a>
           <a href="#/" data-scroll="how">How it works</a>
-          <a href="#/" data-scroll="faq">FAQ</a>
-        </div>
-        <div>
-          <h4>Workflow</h4>
-          <a href="#/" data-scroll="how">Upload</a>
-          <a href="#/" data-scroll="how">Approve</a>
-          <a href="#/" data-scroll="how">Publish</a>
+          <a href="#/" data-scroll="rules">Rule check</a>
+          <a href="#/" data-scroll="earnings">Earnings log</a>
+          <a href="#/" data-scroll="pricing">Pricing</a>
+          <a href="#/" data-scroll="limits">Limits</a>
         </div>
         <div>
           <h4>Account</h4>
           <a href="#/signin">Sign in</a>
           <a href="#/signup">Create account</a>
-          <a href="#/" data-scroll="creators">Creators</a>
+          <a href="/contact">Contact</a>
+        </div>
+        <div>
+          <h4>Legal</h4>
           <a href="/terms">Terms (draft)</a>
           <a href="/privacy">Privacy (draft)</a>
           <a href="/takedown">Takedown (draft)</a>
-          <a href="/contact">Contact</a>
         </div>
       </div>
       <div class="lg-container lg-footer-base">
         <span>© 2026 Klippd</span>
-        <span>No fake connections. No invented numbers.</span>
+        <span>Missing numbers stay shown as not available.</span>
       </div>
     </footer>
   </div>`;
@@ -757,7 +761,7 @@ function authView(initial = "signin") {
   app.innerHTML = `
     <div class="auth">
       <div class="auth-art">
-        <div class="brand"><div class="brand-mark">K</div><div class="brand-name">Kl<span>ippd</span></div></div>
+        <div class="brand"><div class="brand-mark"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect class="sym-bg" width="36" height="36" rx="10"/><rect class="sym-ink" x="10" y="8" width="4.4" height="20" rx="2.2"/><path class="sym-ink" d="M17 18.4l7.4-9.4h5.2l-8.2 9.4 8.6 9.6h-5.4z"/></svg></div><div class="brand-name">Kl<span>ippd</span></div></div>
         <div>
           <h1>One long video.<br /><em>Many clips.</em><br />No posts without approval.</h1>
           <p>Klippd cuts a recording into short vertical clips, asks a person to review each one, then publishes what is approved and shows the numbers the platform really returns.</p>
@@ -882,7 +886,7 @@ function shell(content, active) {
   return `
     <div class="shell">
       <aside class="sidebar">
-        <div class="brand"><div class="brand-mark">K</div><div class="brand-name">Kl<span>ippd</span></div></div>
+        <div class="brand"><div class="brand-mark"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect class="sym-bg" width="36" height="36" rx="10"/><rect class="sym-ink" x="10" y="8" width="4.4" height="20" rx="2.2"/><path class="sym-ink" d="M17 18.4l7.4-9.4h5.2l-8.2 9.4 8.6 9.6h-5.4z"/></svg></div><div class="brand-name">Kl<span>ippd</span></div></div>
         <nav class="nav">
           ${nav.map(([href, label]) => `<a href="${href}" class="${active === href ? "active" : ""}">${label}</a>`).join("")}
         </nav>
