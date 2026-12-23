@@ -13,8 +13,8 @@ from .models import AuditLog
 def record(
     db: Session,
     *,
-    workspace_id: str,
-    actor_user_id: str | None,
+    workspace_id: str | None = None,
+    actor_user_id: str | None = None,
     action: str,
     resource_type: str,
     resource_id: str | None = None,

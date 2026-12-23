@@ -208,6 +208,9 @@ def clean_database():
     if storage.exists():
         shutil.rmtree(storage, ignore_errors=True)
     (TMP_ROOT / "work").mkdir(parents=True, exist_ok=True)
+    from app.services.reviews import clear_public_cache
+
+    clear_public_cache()
     yield
 
 

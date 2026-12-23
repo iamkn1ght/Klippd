@@ -1007,6 +1007,65 @@ class AdminJobOut(BaseModel):
     started_at: datetime | None
 
 
+# -------------------------------------------------------------------- reviews
+class ReviewIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    descriptor: str | None = Field(default=None, max_length=120)
+    rating: int | None = Field(default=None, ge=1, le=5)
+    text: str = Field(min_length=10, max_length=1500)
+    consent_publish: bool
+    consent_show_name: bool = False
+
+    @field_validator("name", "descriptor", "text")
+    @classmethod
+    def _clean(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = "".join(ch for ch in value if ch == "\n" or ord(ch) >= 32).strip()
+        if not cleaned:
+            raise ValueError("This field cannot be blank.")
+        return cleaned
+
+
+class ReviewOut(BaseModel):
+    id: str
+    name: str
+    descriptor: str | None
+    rating: int | None
+    text: str
+    consent_publish: bool
+    consent_show_name: bool
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ReviewMineOut(BaseModel):
+    eligible: bool
+    review: ReviewOut | None = None
+
+
+class PublicReviewOut(BaseModel):
+    id: str
+    name: str | None
+    descriptor: str | None
+    rating: int | None
+    text: str
+    created_at: datetime
+
+
+class AdminReviewOut(ReviewOut):
+    user_id: str
+    user_email: str | None = None
+    decided_by: str | None = None
+    decided_by_name: str | None = None
+    decided_at: datetime | None = None
+
+
+class AdminReviewPatchIn(BaseModel):
+    status: Literal["approved", "rejected"]
+
+
 class OverviewOut(BaseModel):
     range_start: datetime | None
     range_end: datetime | None

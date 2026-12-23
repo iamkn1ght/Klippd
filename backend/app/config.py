@@ -102,6 +102,8 @@ class Settings(BaseSettings):
     rate_limit_publish_window_seconds: int = 3600
     rate_limit_contact_requests: int = 5
     rate_limit_contact_window_seconds: int = 3600
+    rate_limit_review_requests: int = 5
+    rate_limit_review_window_seconds: int = 3600
 
     # Monitoring thresholds.
     worker_stale_after_seconds: int = 120

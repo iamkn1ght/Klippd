@@ -31,6 +31,7 @@ from ..models import (
     ProcessingJob,
     Project,
     PublishConfirmation,
+    Review,
     SocialAccountSnapshot,
     SocialConnection,
     SocialPost,
@@ -411,11 +412,18 @@ def delete_account(db: Session, user: User) -> dict[str, Any]:
     for membership in db.scalars(select(WorkspaceMember).where(WorkspaceMember.user_id == user.id)):
         db.delete(membership)
 
+    # Reviews belong to the person, so the account delete removes them too.
+    for review in list(db.scalars(select(Review).where(Review.user_id == user.id))):
+        db.delete(review)
+
     user.deleted_at = utcnow()
     user.email = f"deleted+{user.id}@klippd.invalid"
     user.display_name = "Deleted account"
     user.password_hash = "!deleted"
     db.commit()
+    from .reviews import clear_public_cache
+
+    clear_public_cache()
     return {"deleted": True, "purged_workspaces": purged}
 
 

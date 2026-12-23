@@ -28,6 +28,7 @@ from .api import (
     projects,
     publishing,
     quality,
+    reviews,
     social,
     system,
     usage,
@@ -158,6 +159,7 @@ def create_app() -> FastAPI:
         earnings,
         quality,
         usage,
+        reviews,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 

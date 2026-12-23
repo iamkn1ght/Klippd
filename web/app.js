@@ -188,9 +188,119 @@ async function exportClipAsset(assetId, filename) {
     link.click();
     link.remove();
     toast("Clip download started.", "ok");
+    void maybePromptReview();
   } catch (error) {
     toast(error.message, "err");
   }
+}
+
+/* --------------------------------------------------------------- reviews */
+function reviewFormMarkup(existing) {
+  const r = existing || {};
+  return `
+    <form id="review-form" class="stack review-form">
+      <div class="field"><label for="rv-name">Name to show</label><input class="input" id="rv-name" maxlength="80" required value="${esc(r.name || state.me?.display_name || "")}" /></div>
+      <div class="field"><label for="rv-descriptor">Descriptor <span class="hint">(optional, for example "Campaign clipper, Nairobi")</span></label><input class="input" id="rv-descriptor" maxlength="120" value="${esc(r.descriptor || "")}" /></div>
+      <div class="field"><label for="rv-rating">Rating <span class="hint">(optional)</span></label>
+        <select class="input" id="rv-rating">
+          <option value="">No rating</option>
+          ${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${Number(r.rating) === n ? "selected" : ""}>${n} of 5</option>`).join("")}
+        </select>
+      </div>
+      <div class="field"><label for="rv-text">Your review</label><textarea class="input" id="rv-text" rows="4" minlength="10" maxlength="1500" required>${esc(r.text || "")}</textarea></div>
+      <label class="check"><input type="checkbox" id="rv-publish" ${r.consent_publish ? "checked" : ""} /> <span>I agree that Klippd may publish this review on the site.</span></label>
+      <label class="check"><input type="checkbox" id="rv-show-name" ${r.consent_show_name ? "checked" : ""} /> <span>Show my name with the review. If off, it shows as "Klippd user".</span></label>
+      <div class="row">
+        <button class="btn primary" type="submit">${existing ? "Send changes for review" : "Send review"}</button>
+        ${existing ? `<button class="btn danger" type="button" id="review-delete">Delete my review</button>` : ""}
+      </div>
+      <p class="tiny muted">A person reads every review before it appears. A new or edited review waits for review again.</p>
+    </form>`;
+}
+
+function wireReviewForm(container, onDone) {
+  const form = container.querySelector("#review-form");
+  if (!form) return;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = {
+      name: document.getElementById("rv-name").value.trim(),
+      descriptor: document.getElementById("rv-descriptor").value.trim() || null,
+      rating: document.getElementById("rv-rating").value ? Number(document.getElementById("rv-rating").value) : null,
+      text: document.getElementById("rv-text").value.trim(),
+      consent_publish: document.getElementById("rv-publish").checked,
+      consent_show_name: document.getElementById("rv-show-name").checked,
+    };
+    if (!body.consent_publish) {
+      toast("Tick the box to allow Klippd to publish your review.", "err");
+      return;
+    }
+    try {
+      await api("/reviews", { method: "POST", body });
+      toast("Review sent. A person will read it before it appears.", "ok");
+      if (onDone) onDone();
+    } catch (error) {
+      toast(error.message, "err");
+    }
+  });
+  container.querySelector("#review-delete")?.addEventListener("click", async () => {
+    if (!confirm("Delete your review? It is removed at once.")) return;
+    try {
+      await api("/reviews/mine", { method: "DELETE" });
+      toast("Review deleted.", "ok");
+      if (onDone) onDone();
+    } catch (error) {
+      toast(error.message, "err");
+    }
+  });
+}
+
+async function maybePromptReview() {
+  try {
+    const data = await api("/reviews/mine");
+    if (!data.eligible || data.review) return;
+    openModal(`
+      <div class="review-modal">
+        <h2>You exported a clip.</h2>
+        <p class="small muted" style="margin:8px 0 14px">Would you tell other clippers how Klippd worked for you? Reviews are optional. A person reads every review before it appears.</p>
+        ${reviewFormMarkup(null)}
+        <div class="row" style="margin-top:10px"><button class="btn ghost" id="review-later" type="button">Not now</button></div>
+      </div>`);
+    wireReviewForm(modalBody, () => closeModal());
+    document.getElementById("review-later")?.addEventListener("click", () => closeModal());
+  } catch (_) {
+    // The export already worked. The review prompt is optional.
+  }
+}
+
+async function loadLandingReviews() {
+  const box = document.getElementById("landing-reviews");
+  if (!box) return;
+  let rows = [];
+  try {
+    rows = await api("/reviews/public");
+  } catch (_) {
+    return;
+  }
+  if (!Array.isArray(rows) || rows.length === 0) return;
+  if (!document.body.contains(box)) return;
+  box.innerHTML = `
+    <section class="lg-reviews" id="reviews" aria-label="Reviews from clippers">
+      <div class="lg-container">
+        <div class="lg-reviews-head">
+          <h2>What clippers say.</h2>
+          <p>Approved reviews from signed-in users who exported at least one clip. A person reads every review before it appears.</p>
+        </div>
+        <div class="lg-review-cards">
+          ${rows.map((review) => `
+            <article class="lg-review-card">
+              ${Number(review.rating) ? `<p class="lg-review-stars" aria-label="${esc(Number(review.rating))} out of 5">${esc("★".repeat(Number(review.rating)) + "☆".repeat(5 - Number(review.rating)))}</p>` : ""}
+              <blockquote>${esc(review.text)}</blockquote>
+              <footer><strong>${esc(review.name || "Klippd user")}</strong>${review.descriptor ? `<span>${esc(review.descriptor)}</span>` : ""}</footer>
+            </article>`).join("")}
+        </div>
+      </div>
+    </section>`;
 }
 
 function videoMarkup(url) {
@@ -694,6 +804,8 @@ function landingView() {
         </div>
       </section>
 
+      <div id="landing-reviews"></div>
+
       <section class="lg-cta">
         <div class="lg-container">
           <div class="lg-cta-box">
@@ -748,6 +860,7 @@ function landingView() {
 
   document.body.classList.add("lg-body");
   setMeta();
+  void loadLandingReviews();
   window.scrollTo(0, 0);
 }
 
@@ -1300,6 +1413,7 @@ async function loadProject(projectId, { first = false } = {}) {
   document.getElementById("export-pack")?.addEventListener("click", () => {
     download(`/workspaces/${state.workspaceId}/projects/${projectId}/export-pack`, `klippd-pack-${projectId.slice(0, 8)}.zip`);
   });
+  document.getElementById("export-pack")?.addEventListener("click", () => void maybePromptReview());
 
   document.getElementById("delete-source")?.addEventListener("click", async () => {
     if (!confirm("Delete the source video, proxy and audio? Rendered clips stay.")) return;
@@ -2329,6 +2443,12 @@ async function settingsView() {
       </div>
 
       <div class="card card-pad">
+        <h2>Review</h2>
+        <p class="small muted" style="margin:6px 0 12px">Tell other clippers how Klippd worked for you. Optional. You need at least one exported clip. A person reads every review before it appears.</p>
+        <div id="settings-review"></div>
+      </div>
+
+      <div class="card card-pad">
         <h2>Workspace</h2>
         <p class="small" style="margin-top:10px"><strong>${esc(workspace?.name || "")}</strong></p>
         <p class="tiny muted" style="margin-top:6px">Your role: ${esc(state.role)}</p>
@@ -2365,6 +2485,7 @@ async function settingsView() {
       signOut();
     } catch (error) { toast(error.message, "err"); }
   });
+  void loadSettingsReview();
   document.getElementById("purge-workspace").addEventListener("click", async () => {
     if (!confirm("Delete all data in this workspace? This cannot be undone.")) return;
     try {
@@ -2379,7 +2500,77 @@ async function settingsView() {
   });
 }
 
+async function loadSettingsReview() {
+  const box = document.getElementById("settings-review");
+  if (!box) return;
+  let data;
+  try {
+    data = await api("/reviews/mine");
+  } catch (error) {
+    box.innerHTML = `<p class="small inline-err">${esc(error.message)}</p>`;
+    return;
+  }
+  const r = data.review;
+  if (!data.eligible && !r) {
+    box.innerHTML = `<p class="small muted">You can write a review after you export your first clip.</p>`;
+    return;
+  }
+  box.innerHTML = `
+    ${r ? `<p class="small" style="margin-bottom:12px">${badge(r.status)} <span class="muted">Last sent ${fmtDate(r.updated_at)}</span></p>` : ""}
+    ${reviewFormMarkup(r)}`;
+  wireReviewForm(box, loadSettingsReview);
+}
+
 /* -------------------------------------------------------------------- admin */
+async function adminReviewsView() {
+  stopPoll();
+  if (!state.me?.is_staff) { location.hash = "#/projects"; return; }
+  const rows = await api("/admin/reviews?limit=100");
+  const content = `
+    <div class="page-head">
+      <div>
+        <div class="eyebrow"><a href="#/admin" style="text-decoration:none">← Operations</a></div>
+        <h1>Reviews</h1>
+        <p class="sub">Every review waits here for a person. Approve a review to show it on the landing page. The landing page hides the whole section while no review is approved.</p>
+      </div>
+      <div class="page-actions"><button class="btn ghost" id="admin-reviews-refresh">Refresh</button></div>
+    </div>
+    ${rows.length === 0 ? `<div class="card"><div class="empty"><strong>No reviews yet</strong>Reviews appear here after a signed-in user exports a clip and sends one.</div></div>` : `
+      <div class="stack">
+        ${rows.map((review) => `
+          <article class="card card-pad">
+            <div class="row" style="align-items:flex-start">
+              <div style="flex:3">
+                <div>${badge(review.status)} <strong>${esc(review.name)}</strong>${review.descriptor ? ` <span class="muted">· ${esc(review.descriptor)}</span>` : ""}${Number(review.rating) ? ` · ${esc("★".repeat(Number(review.rating)) + "☆".repeat(5 - Number(review.rating)))}` : ""}</div>
+                <div class="tiny muted" style="margin-top:4px">${esc(review.user_email || "Deleted user")} · sent ${fmtDate(review.created_at)}${review.consent_show_name ? "" : " · name hidden on the site"}</div>
+                <p style="margin-top:10px;white-space:pre-wrap">${esc(review.text)}</p>
+                ${review.decided_at ? `<p class="tiny muted" style="margin-top:8px">Decided ${fmtDate(review.decided_at)}${review.decided_by_name ? ` by ${esc(review.decided_by_name)}` : ""}</p>` : ""}
+              </div>
+              <div class="row" style="flex:0 0 auto;gap:8px">
+                ${review.status !== "approved" ? `<button class="btn small" data-review-approve="${esc(review.id)}">Approve</button>` : ""}
+                ${review.status !== "rejected" ? `<button class="btn ghost small" data-review-reject="${esc(review.id)}">Reject</button>` : ""}
+              </div>
+            </div>
+          </article>`).join("")}
+      </div>`}`;
+  mount(content, "#/admin");
+  document.getElementById("admin-reviews-refresh").addEventListener("click", adminReviewsView);
+  document.querySelectorAll("[data-review-approve]").forEach((button) => button.addEventListener("click", async () => {
+    try {
+      await api(`/admin/reviews/${encodeURIComponent(button.dataset.reviewApprove)}`, { method: "PATCH", body: { status: "approved" } });
+      toast("Review approved. It is on the landing page.", "ok");
+      adminReviewsView();
+    } catch (error) { toast(error.message, "err"); }
+  }));
+  document.querySelectorAll("[data-review-reject]").forEach((button) => button.addEventListener("click", async () => {
+    try {
+      await api(`/admin/reviews/${encodeURIComponent(button.dataset.reviewReject)}`, { method: "PATCH", body: { status: "rejected" } });
+      toast("Review rejected.", "ok");
+      adminReviewsView();
+    } catch (error) { toast(error.message, "err"); }
+  }));
+}
+
 async function adminView() {
   stopPoll();
   if (!state.me?.is_staff) { location.hash = "#/projects"; return; }
@@ -2401,7 +2592,7 @@ async function adminView() {
         <h1>Operations</h1>
         <p class="sub">Queue depth, workers, failed and stuck jobs, contact inbox, media access log and user lookup. Normal users never see this page.</p>
       </div>
-      <div class="page-actions"><a class="btn ghost" href="#/admin/contact-requests">Contact inbox</a><span class="badge ${status.status === "ok" ? "ok" : "warn"}">${esc(status.status)}</span><button class="btn ghost" id="admin-refresh">Refresh</button></div>
+      <div class="page-actions"><a class="btn ghost" href="#/admin/reviews">Reviews</a><a class="btn ghost" href="#/admin/contact-requests">Contact inbox</a><span class="badge ${status.status === "ok" ? "ok" : "warn"}">${esc(status.status)}</span><button class="btn ghost" id="admin-refresh">Refresh</button></div>
     </div>
 
     ${status.storage?.warning ? `
@@ -3201,6 +3392,7 @@ async function render() {
     else if (section === "quality") await qualityView();
     else if (section === "settings") await settingsView();
     else if (section === "admin" && id === "contact-requests") await adminContactRequestsView(sub);
+    else if (section === "admin" && id === "reviews") await adminReviewsView();
     else if (section === "admin") await adminView();
     else { location.hash = "#/projects"; }
   } catch (error) {

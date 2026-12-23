@@ -165,6 +165,17 @@ def export_pack(
                 metadata={**result, "automatic": True, "reason": "export_pack"},
             )
             db.commit()
+    # Proof that this user exported a clip pack; a review needs one export.
+    audit.record(
+        db,
+        workspace_id=principal.workspace.id,
+        actor_user_id=principal.user.id,
+        action="project.exported",
+        resource_type="project",
+        resource_id=project.id,
+        metadata={"clips": info.get("clips", 0), "total": info.get("total", 0)},
+    )
+    db.commit()
     filename = f"klippd-pack-{project.id[:8]}.zip"
     return Response(
         content=data,

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
@@ -187,6 +188,20 @@ def asset_download_url(
 
     workspace_for(db, user, asset.workspace_id)
     contact_service.ensure_asset_downloadable(db, asset)
+    if asset.asset_type == "rendered_clip":
+        from .. import audit
+        from ..models import Clip
+
+        clip = db.scalar(select(Clip).where(Clip.rendered_asset_id == asset.id))
+        audit.record(
+            db,
+            workspace_id=asset.workspace_id,
+            actor_user_id=user.id,
+            action="clip.exported",
+            resource_type="clip",
+            resource_id=clip.id if clip else asset.id,
+        )
+        db.commit()
     url, expires_at = asset_service.sign_download(asset)
     return {"url": url, "expires_at": expires_at}
 

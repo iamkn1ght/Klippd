@@ -729,11 +729,33 @@ class ContactRequestEvent(IdMixin, Base):
     request: Mapped[ContactRequest] = relationship(back_populates="events")
 
 
+class Review(IdMixin, TimestampMixin, Base):
+    """A user review. Only approved rows that consent to publish are public."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_reviews_user"),)
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    descriptor: Mapped[str | None] = mapped_column(String(120))
+    rating: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    consent_publish: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    consent_show_name: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # pending | approved | rejected
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False, index=True)
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class AuditLog(IdMixin, Base):
     __tablename__ = "audit_logs"
 
-    workspace_id: Mapped[str] = mapped_column(
-        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    # Null for staff decisions on global records such as reviews.
+    workspace_id: Mapped[str | None] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=True, index=True
     )
     actor_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     action: Mapped[str] = mapped_column(String(80), nullable=False, index=True)

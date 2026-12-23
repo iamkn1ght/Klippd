@@ -15,7 +15,7 @@ from .. import audit
 from ..db import get_db, utcnow
 from ..deps import Principal, current_user, require_role
 from ..errors import unprocessable
-from ..models import Project, User, Workspace, WorkspaceMember
+from ..models import Project, Review, User, Workspace, WorkspaceMember
 from ..schemas import ConfirmIn, DeleteAccountIn
 from ..security import verify_password
 from ..services import privacy
@@ -71,6 +71,7 @@ def export_account(
                 "data": privacy.workspace_export(db, workspace),
             }
         )
+    review = db.scalar(select(Review).where(Review.user_id == user.id))
     payload = {
         "export_format": "klippd-account-export-v1",
         "exported_at": utcnow().isoformat(),
@@ -81,6 +82,21 @@ def export_account(
             "timezone": user.timezone,
             "created_at": user.created_at,
         },
+        "reviews": [
+            {
+                "name": review.name,
+                "descriptor": review.descriptor,
+                "rating": review.rating,
+                "text": review.text,
+                "consent_publish": review.consent_publish,
+                "consent_show_name": review.consent_show_name,
+                "status": review.status,
+                "created_at": review.created_at,
+                "updated_at": review.updated_at,
+            }
+        ]
+        if review
+        else [],
         "workspaces": workspaces,
     }
     stamp = utcnow().strftime("%Y%m%d-%H%M%S")
