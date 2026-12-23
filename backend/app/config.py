@@ -143,6 +143,10 @@ class Settings(BaseSettings):
     # Internal TikTok composer fields, behind a flag until the developer app is approved.
     feature_tiktok_composer: bool = False
 
+    # Interactive API docs (/api/docs) and the OpenAPI schema (/api/openapi.json).
+    # Empty means on in development and test, off in production.
+    api_docs_enabled: bool | None = None
+
     @field_validator("secret_key")
     @classmethod
     def _secret_must_be_long(cls, value: str) -> str:
@@ -153,6 +157,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in {"production", "prod"}
+
+    @property
+    def docs_enabled(self) -> bool:
+        if self.api_docs_enabled is not None:
+            return self.api_docs_enabled
+        return not self.is_production
 
     @property
     def cors_origin_list(self) -> list[str]:

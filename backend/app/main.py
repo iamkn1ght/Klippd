@@ -91,6 +91,7 @@ async def security_headers_middleware(request: Request, call_next):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    docs_enabled = settings.docs_enabled
     app = FastAPI(
         title="Klippd API",
         version=__version__,
@@ -99,9 +100,9 @@ def create_app() -> FastAPI:
             "Approval always comes before publishing, and metrics are only "
             "shown when a platform returns them."
         ),
-        docs_url="/api/docs",
+        docs_url="/api/docs" if docs_enabled else None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url="/api/openapi.json" if docs_enabled else None,
         lifespan=lifespan,
     )
 
