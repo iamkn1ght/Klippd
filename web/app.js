@@ -489,35 +489,46 @@ function landingView() {
     ["Fan-page rule", "The destination account is not a fan page", false],
   ];
 
+  // Starting prices only. Real cost per source minute is not measured yet.
+  // No monthly minute cap is enforced in code today (KLIPPD_WORKSPACE_MONTHLY_MINUTES_CAP=0).
   const plans = [
     {
-      name: "Tier 1",
+      name: "Starter",
+      price: "KES 0",
+      minutes: "120 source minutes per month",
       hot: false,
-      cta: "Create account",
+      cta: "Join the beta",
+      kicker: "For your first campaigns",
       good: [
-        "Long videos up to 90 minutes",
+        "Long videos up to 90 minutes per source",
         "Vertical 9:16 clips with captions",
         "Rule check before export",
         "Export pack with captions and requirements",
       ],
     },
     {
-      name: "Tier 2",
+      name: "Clipper",
+      price: "KES 900",
+      minutes: "600 source minutes per month",
       hot: true,
       cta: "Join the beta",
+      kicker: "For clippers running campaigns each week",
       good: [
-        "Everything in Tier 1",
+        "Everything in Starter",
         "Campaign presets for length, hashtags, overlay and platform",
         "Fan-page and duplicate-link checks",
         "Earnings log with post links, views and estimates",
       ],
     },
     {
-      name: "Tier 3",
+      name: "Studio",
+      price: "KES 2,500",
+      minutes: "2,400 source minutes per month",
       hot: false,
-      cta: "Create account",
+      cta: "Join the beta",
+      kicker: "For teams and creators repurposing a back catalogue",
       good: [
-        "Everything in Tier 2",
+        "Everything in Clipper",
         "Roles for owners, editors, reviewers and viewers",
         "Staff-reviewed takedown and contact channel",
         "Source video deleted after export, on by default",
@@ -554,7 +565,7 @@ function landingView() {
               <a class="lg-btn lg-btn-brand lg-btn-lg" href="#/signup">Create account ${arrowCircle}</a>
               <a class="lg-btn lg-btn-ghost lg-btn-lg" href="#/" data-scroll="rules">See the rule check</a>
             </div>
-            <p class="lg-hero-note">Free during beta. Price announced before beta ends. A person approves every clip.</p>
+            <p class="lg-hero-note">Free during beta. Paid plans start when the beta ends. Beta pricing, may change. A person approves every clip.</p>
           </div>
 
           <div class="lg-shot" aria-label="Example Klippd clip screen">
@@ -714,27 +725,29 @@ function landingView() {
         <div class="lg-container">
           <div class="lg-pricing-head">
             <h2>Simple pricing for the beta.</h2>
-            <p>Beta pricing, may change. There is no checkout. Create an account and start clipping.</p>
+            <p>Free during beta. Paid plans start when the beta ends. Beta pricing, may change.</p>
           </div>
           <div class="lg-plans">
             ${plans.map((plan) => `
               <article class="lg-plan${plan.hot ? " hot" : ""}">
+                <p class="lg-plan-tag">Planned price</p>
                 <h3>${plan.name}</h3>
-                <p class="lg-plan-kicker">${plan.hot ? "For clippers running campaigns each week" : plan.name === "Tier 1" ? "For your first campaigns" : "For teams and creators repurposing a back catalogue"}</p>
+                <p class="lg-plan-kicker">${plan.kicker}</p>
                 <div class="lg-plan-price">
-                  <strong>Free during beta</strong>
-                  <span>Price announced before beta ends</span>
+                  <strong>${plan.price} <small>per month</small></strong>
+                  <span>Planned limit: ${plan.minutes}</span>
                 </div>
                 <div class="lg-plan-divider" aria-hidden="true"></div>
-                <p class="lg-plan-good">Good for</p>
+                <p class="lg-plan-good">What you get</p>
                 <ul class="lg-plan-list">
                   ${plan.good.map((item) => `<li>${okIcon}<span>${item}</span></li>`).join("")}
                 </ul>
                 <a class="lg-plan-btn" href="#/signup">${plan.cta}${arrowCircle}</a>
               </article>`).join("")}
           </div>
+          <p class="lg-plan-note">Prices and monthly minute figures are planned, not final. Real cost per source minute is not measured yet. No monthly minute cap is enforced today: the figures above are planned limits, not active caps. There is no checkout on the site, and every button joins the free beta.</p>
           <div class="lg-price-banner">
-            <p><strong>Not sure which tier fits?</strong> Tell us what you clip and how often, and we will help you choose.</p>
+            <p><strong>Not sure which plan fits?</strong> Tell us what you clip and how often, and we will help you choose.</p>
             <a class="lg-btn lg-btn-dark" href="/contact">Ask us ${arrow}</a>
           </div>
         </div>
@@ -790,7 +803,7 @@ function landingView() {
             </details>
             <details>
               <summary>Is it free?</summary>
-              <p>Klippd is free during beta. The price will be announced before beta ends. There is no checkout on the site.</p>
+              <p>Klippd is free during beta. Paid plans start when the beta ends. Beta pricing, may change. The prices shown are planned and there is no checkout on the site.</p>
             </details>
             <details>
               <summary>What can I import today?</summary>
@@ -810,7 +823,7 @@ function landingView() {
         <div class="lg-container">
           <div class="lg-cta-box">
             <h2>Start clipping with the rules built in.</h2>
-            <p>Free during beta. Price announced before beta ends.</p>
+            <p>Free during beta. Paid plans start when the beta ends. Beta pricing, may change.</p>
             <a class="lg-btn lg-btn-dark" href="#/signup">Create account ${arrowCircle}</a>
           </div>
         </div>

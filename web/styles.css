@@ -916,10 +916,15 @@ section[id] { scroll-margin-top: 84px; }
   transform: translateY(-6px);
 }
 .lg-plan h3 { font-size: 26px; font-weight: 700; }
+.lg-plan-tag { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border: 1px solid var(--orange); border-radius: var(--pill); color: var(--white); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
+.lg-plan.hot .lg-plan-tag { border-color: var(--black); color: var(--black); }
+.lg-plan-note { margin-top: 18px; font-size: 14px; line-height: 1.6; color: var(--light-gray); max-width: 80ch; }
 .lg-plan-kicker { margin-top: 4px; font-size: 13.5px; color: var(--light-gray); }
 .lg-plan.hot .lg-plan-kicker { color: var(--white); }
 .lg-plan-price { margin-top: 22px; display: flex; flex-direction: column; gap: 4px; min-height: 68px; }
 .lg-plan-price strong { font-family: var(--font-head); font-size: clamp(24px, 2.3vw, 30px); line-height: 1.1; font-weight: 700; }
+.lg-plan-price strong small { font-family: var(--font-sans); font-size: 14px; font-weight: 500; color: var(--light-gray); }
+.lg-plan.hot .lg-plan-price strong small { color: var(--white); }
 .lg-plan-price span { font-size: 13.5px; color: var(--light-gray); }
 .lg-plan.hot .lg-plan-price span { color: var(--white); }
 .lg-plan-divider { height: 1px; margin: 20px 0 18px; background: var(--dark-gray); }
