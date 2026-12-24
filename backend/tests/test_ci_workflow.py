@@ -20,9 +20,14 @@ def test_ci_prints_failing_test_summary_on_failure():
     assert workflow.index("Show failing test summary (PostgreSQL)") < workflow.index("Upload test log (PostgreSQL)")
 
 
-def test_mobile_header_shows_own_email_in_full():
+def test_mobile_header_shows_own_email_with_ellipsis_and_title():
     css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
     assert "max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis" not in css
     mobile = css[css.index("@media (max-width: 900px)") :]
-    assert "overflow-wrap: anywhere" in mobile
-    assert ".sidebar-foot .who strong { display: block; }" in mobile
+    assert ".sidebar-foot .who { font-size: 11px; line-height: 1.35; min-width: 0;" in mobile
+    assert (
+        ".sidebar-foot .who .who-email { display: block; overflow: hidden; text-overflow: ellipsis; "
+        "white-space: nowrap; max-width: min(54vw, 240px); }"
+    ) in mobile
+    app_js = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+    assert 'class="who-email" title="${esc(state.me?.email || "")}">${esc(state.me?.email || "")}</span>' in app_js

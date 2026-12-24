@@ -138,6 +138,20 @@ def test_gray_and_deep_red_are_not_text_colours():
 
 
 def test_svg_assets_use_palette_only():
-    for path in sorted((WEB / "img").glob("*.svg")):
+    paths = sorted(WEB.rglob("*.svg"))
+    assert paths, "no SVG assets found"
+    for path in paths:
         hexes = {h.lower() for h in re.findall(r"#[0-9a-fA-F]{3,8}\b", path.read_text(encoding="utf-8"))}
         assert hexes <= PALETTE, f"{path.name} has colours outside the palette: {sorted(hexes - PALETTE)}"
+
+
+def test_inline_svg_uses_palette_only():
+    inline: list[tuple[str, str]] = []
+    for path in sorted(list(WEB.rglob("*.js")) + list(WEB.rglob("*.html"))):
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for block in re.findall(r"<svg\b.*?</svg>", text, re.S):
+            for hex_colour in re.findall(r"#[0-9a-fA-F]{3,8}\b", block):
+                inline.append((str(path.relative_to(WEB)), hex_colour.lower()))
+    assert inline, "no inline SVG colours found"
+    bad = sorted({f"{name}: {value}" for name, value in inline if value not in PALETTE})
+    assert not bad, "Inline SVG colours outside the palette:\n" + "\n".join(bad[:20])

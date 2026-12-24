@@ -48,4 +48,4 @@ def test_pricing_cards_show_planned_kes_prices_and_limits():
     assert "Price announced before beta ends" not in script
     # The middle card keeps the highlight.
     assert plans_block.count("hot: true") == 1
-    assert 'class="lg-plan${plan.hot ? " hot" : ""}"' in script
+    assert 'class="lg-plan${plan.hot ? " hot" : ""} lg-glow lg-reveal"' in script
