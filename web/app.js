@@ -16,7 +16,6 @@ const state = {
   platforms: [],
   connections: [],
   poll: null,
-  lowData: localStorage.getItem("klippd.lowData") === "1",
 };
 
 /* --------------------------------------------------------------- helpers */
@@ -110,7 +109,8 @@ async function api(path, options = {}) {
   }
   const response = await fetchWithWake(target, init);
   if (response.status === 401) {
-    signOut(false);
+    // A public call on the landing page must not re-render the page in a loop.
+    if (state.token) signOut(false);
     throw new Error("Your session ended. Sign in again.");
   }
   const text = await response.text();
@@ -150,10 +150,6 @@ function closeModal() {
   modal.dispatchEvent(new Event("klippd:modal-closed"));
 }
 modal.addEventListener("click", (event) => { if (event.target === modal) closeModal(); });
-
-function applyLowData() {
-  document.body.classList.toggle("low-data", Boolean(state.lowData));
-}
 
 async function copyText(value, okMessage = "Caption copied.") {
   const text = String(value || "");
@@ -304,7 +300,7 @@ async function loadLandingReviews() {
 }
 
 function videoMarkup(url) {
-  return `<video controls playsinline preload="${state.lowData ? "none" : "metadata"}" src="${esc(url)}"></video>`;
+  return `<video controls playsinline preload="metadata" src="${esc(url)}"></video>`;
 }
 
 async function loadVideoInto(container, assetId) {
@@ -438,7 +434,6 @@ function onboardingMarkup() {
           <button class="btn primary" id="onboard-start">Create my first project</button>
           <button class="btn ghost" id="onboard-close">Close</button>
         </div>
-        <p class="tiny muted" style="margin-top:10px">Low-data mode is in the sidebar. Turn it on to stop previews loading until you tap.</p>
       </div>
     </div>`;
 }
@@ -464,12 +459,6 @@ function openOnboarding() {
 }
 
 /* --------------------------------------------------------------- branding */
-/* The Klippd K glyph. Original drawing: one stem and two curved arms, drawn
-   with round strokes. Orange on black, like the favicon. */
-function kGlyph(size = 32, cls = "") {
-  return `<svg class="k-glyph ${cls}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path d="M24 15 18 49"/><path d="M46 13Q35 22 29 31"/><path d="M31 33Q39 42 46 51"/></svg>`;
-}
-
 /* Glossy feature icons. Original SVG drawings with palette gradients. */
 function glossyIcon(kind) {
   const grad = (id) => `<defs><linearGradient id="lg-g-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9C3AB"/><stop offset="0.45" stop-color="#F16001"/><stop offset="0.82" stop-color="#E85002"/><stop offset="1" stop-color="#C10801"/></linearGradient></defs>`;
@@ -487,7 +476,7 @@ function glossyIcon(kind) {
 
 function wireLandingMotion() {
   const reduce = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  if (!state.lowData && !reduce) {
+  if (!reduce) {
     app.querySelectorAll(".lg-glow").forEach((card) => {
       card.addEventListener("pointermove", (event) => {
         const rect = card.getBoundingClientRect();
@@ -511,7 +500,7 @@ function wireLandingMotion() {
     }
   }
   const items = app.querySelectorAll(".lg-reveal");
-  if (state.lowData || reduce || !("IntersectionObserver" in window)) {
+  if (reduce || !("IntersectionObserver" in window)) {
     items.forEach((item) => item.classList.add("in"));
     return;
   }
@@ -527,7 +516,6 @@ function wireLandingMotion() {
 }
 
 function landingView() {
-  applyLowData();
   const okIcon = `<svg class="lg-ico lg-ico-ok" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 8.4l3.1 3.1L13 4.8" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
   const badIcon = `<svg class="lg-ico lg-ico-bad" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke-width="1.9" stroke-linecap="round" /></svg>`;
 
@@ -601,7 +589,7 @@ function landingView() {
   <div class="lg">
     <header class="lg-nav">
       <div class="lg-container lg-nav-inner">
-        <a class="lg-logo" href="#/" aria-label="Klippd home">${kGlyph(34)}<span class="lg-logo-word">Klippd</span></a>
+        <a class="lg-logo" href="#/" aria-label="Klippd home"><span class="lg-logo-word">Klippd</span></a>
         <nav class="lg-nav-links" aria-label="Sections">
           <a href="#/" data-scroll="how">How it works</a>
           <a href="#/" data-scroll="rules">Rule check</a>
@@ -660,7 +648,6 @@ function landingView() {
       <section class="lg-flow" id="how">
         <div class="lg-container">
           <div class="lg-slide-head lg-reveal">
-            <span class="lg-chip-outline">How it works</span>
             <h2>Four steps to a clip.</h2>
             <p>Drop a video. Klippd finds clips and checks the rules.</p>
           </div>
@@ -679,7 +666,6 @@ function landingView() {
       <section class="lg-rules" id="rules">
         <div class="lg-container lg-rules-grid">
           <div class="lg-reveal">
-            <span class="lg-chip-outline">Rule check</span>
             <h2>Pass the rules before you export.</h2>
             <p class="lg-lede">Each clip gets a pass or fail per rule.</p>
             <div class="lg-chip-row">
@@ -731,7 +717,6 @@ function landingView() {
             </div>
           </div>
           <div class="lg-reveal">
-            <span class="lg-chip-outline">Review</span>
             <h2>You approve every clip.</h2>
             <p class="lg-lede">Approve, reject or edit each clip before export.</p>
           </div>
@@ -741,7 +726,6 @@ function landingView() {
       <section class="lg-earnings" id="earnings">
         <div class="lg-container lg-earnings-grid">
           <div class="lg-reveal">
-            <span class="lg-chip-outline">Earnings log</span>
             <h2>Log the post. See the estimate.</h2>
             <p class="lg-lede">Add the link and views. Klippd estimates earnings.</p>
           </div>
@@ -771,7 +755,6 @@ function landingView() {
       <section class="lg-pricing" id="pricing">
         <div class="lg-container">
           <div class="lg-pricing-head lg-reveal">
-            <span class="lg-chip-outline">Free during beta</span>
             <h2>Simple pricing for the beta.</h2>
             <p>Free during beta. Paid plans start when the beta ends. Beta pricing, may change.</p>
           </div>
@@ -803,7 +786,6 @@ function landingView() {
       <section class="lg-faq-section" id="faq">
         <div class="lg-container lg-faq-grid">
           <div class="lg-reveal">
-            <span class="lg-chip-outline">FAQ</span>
             <h2>Questions before you start.</h2>
             <p class="lg-lede">Short answers about the beta.</p>
           </div>
@@ -845,7 +827,7 @@ function landingView() {
       <div class="lg-wordmark lg-wordmark-foot" aria-hidden="true">KLIPPD</div>
       <div class="lg-container lg-footer-grid">
         <div class="lg-footer-brand">
-          <a class="lg-logo" href="#/" aria-label="Klippd home">${kGlyph(30)}<span class="lg-logo-word">Klippd</span></a>
+          <a class="lg-logo" href="#/" aria-label="Klippd home"><span class="lg-logo-word">Klippd</span></a>
           <p>Long videos in. Clips that pass the rules out.</p>
         </div>
         <div>
@@ -890,9 +872,6 @@ function landingView() {
 }
 
 function authView(initial = "signin") {
-  const workshops = state.workspaces.length > 0;
-  const okIcon = `<svg class="lg-ico lg-ico-ok" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8.4l3.1 3.1L13 4.8" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
-  const badIcon = `<svg class="lg-ico lg-ico-bad" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke-width="1.9" stroke-linecap="round" /></svg>`;
   setMeta({
     description: "Sign in to Klippd to review and approve clips before export.",
     noindex: true,
@@ -900,23 +879,8 @@ function authView(initial = "signin") {
   app.innerHTML = `
     <div class="auth">
       <div class="auth-art">
-        <a class="lg-logo auth-logo" href="#/" aria-label="Klippd home">${kGlyph(34)}<span class="lg-logo-word">Klippd</span></a>
-        <h1>Cut long videos into clips.</h1>
-        <div class="auth-visual" aria-hidden="true">
-          <div class="lg-clip-card">
-            <div class="lg-clip-video">
-              <span class="lg-clip-ratio">9:16</span>
-              <div class="lg-clip-caption">"Start with the price, not the features."</div>
-              <div class="lg-clip-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
-            <div class="lg-clip-foot"><span>Clip 2 of 5</span><span>0:34</span></div>
-          </div>
-          <div class="auth-visual-chips">
-            <span class="lg-glass-chip">${okIcon}<span>34s</span></span>
-            <span class="lg-glass-chip">${okIcon}<span>9:16</span></span>
-            <span class="lg-glass-chip lg-glass-chip-fail">${badIcon}<span>Fan page</span></span>
-          </div>
-        </div>
+        <a class="lg-logo auth-logo" href="#/" aria-label="Klippd home"><span class="lg-logo-word">Klippd</span></a>
+        <h1>Clip it. Check it. Own it.</h1>
       </div>
       <div class="auth-form">
         <div class="auth-box">
@@ -993,7 +957,6 @@ function authView(initial = "signin") {
       button.disabled = false;
     }
   });
-  void workshops;
 }
 
 /* ----------------------------------------------------------------- shell */
@@ -1025,7 +988,7 @@ function shell(content, active) {
   return `
     <div class="shell">
       <aside class="sidebar">
-        <div class="brand">${kGlyph(32)}<div class="brand-name">Klippd</div></div>
+        <div class="brand"><div class="brand-name">Klippd</div></div>
         <nav class="nav">
           ${nav.map(([href, label]) => `<a href="${href}" class="${active === href ? "active" : ""}">${label}</a>`).join("")}
         </nav>
@@ -1033,13 +996,7 @@ function shell(content, active) {
           <div class="who"><strong>${esc(state.me?.display_name || "")}</strong><span class="who-email" title="${esc(state.me?.email || "")}">${esc(state.me?.email || "")}</span>
             <div class="ws">${esc(workspace?.name || "")} · ${esc(state.role)}</div>
           </div>
-          <div class="sidebar-tools">
-            <label class="low-data-toggle" title="Do not load previews until you tap">
-              <input type="checkbox" id="low-data-toggle" ${state.lowData ? "checked" : ""} />
-              <span>Low-data</span>
-            </label>
-            <button class="btn ghost small" id="signout">Sign out</button>
-          </div>
+          <button class="btn ghost small signout-btn" id="signout">Sign out</button>
         </div>
       </aside>
       <main class="main">${content}</main>
@@ -1047,16 +1004,8 @@ function shell(content, active) {
 }
 
 function mount(html, active) {
-  applyLowData();
   app.innerHTML = shell(html, active);
   document.getElementById("signout")?.addEventListener("click", () => signOut());
-  document.getElementById("low-data-toggle")?.addEventListener("change", (event) => {
-    state.lowData = event.target.checked;
-    localStorage.setItem("klippd.lowData", state.lowData ? "1" : "0");
-    applyLowData();
-    toast(state.lowData ? "Low-data mode on. Previews load only when you tap." : "Low-data mode off. Previews load with the page.", "ok");
-    if (location.hash.startsWith("#/clips/")) render();
-  });
 }
 
 /* -------------------------------------------------------------- projects */
@@ -1486,7 +1435,7 @@ async function loadProject(projectId, { first = false } = {}) {
     state.poll = setTimeout(async () => {
       const routing = location.hash === `#/projects/${projectId}`;
       if (routing) await loadProject(projectId, { first: false });
-    }, state.lowData ? 10000 : 2500);
+    }, 2500);
   }
 }
 
@@ -1751,7 +1700,7 @@ async function openSwipeReview(projectId) {
         </div>
         <div class="swipe-card" id="swipe-card" tabindex="0">
           <div class="swipe-preview" id="swipe-preview">
-            ${clip.rendered_asset_id && !clip.suspended_at ? `<div class="none">${state.lowData ? `<button class="btn small" id="swipe-load">Load preview</button>` : "Loading preview…"}</div>` : `<div class="none">No preview available</div>`}
+            ${clip.rendered_asset_id && !clip.suspended_at ? `<div class="none">Loading preview…</div>` : `<div class="none">No preview available</div>`}
           </div>
           <div style="margin-top:12px">
             <div class="meta"><span>${fmtDuration(clip.duration_ms)}</span><span>${esc(clip.aspect_ratio)}</span>${badge(clip.status)}</div>
@@ -1771,11 +1720,7 @@ async function openSwipeReview(projectId) {
     document.getElementById("swipe-edit")?.addEventListener("click", edit);
     const preview = document.getElementById("swipe-preview");
     if (clip.rendered_asset_id && !clip.suspended_at) {
-      if (state.lowData) {
-        document.getElementById("swipe-load")?.addEventListener("click", () => loadVideoInto(preview, clip.rendered_asset_id));
-      } else {
-        await loadVideoInto(preview, clip.rendered_asset_id);
-      }
+      await loadVideoInto(preview, clip.rendered_asset_id);
     }
     const card = document.getElementById("swipe-card");
     let startX = null;
@@ -1986,14 +1931,7 @@ async function clipView(clipId) {
 
   const player = document.getElementById("player");
   if (clip.rendered_asset_id && !clip.suspended_at) {
-    if (state.lowData) {
-      player.innerHTML = `<div class="none">Low-data mode is on. <button class="btn small" id="load-clip-preview">Load preview</button></div>`;
-      document.getElementById("load-clip-preview")?.addEventListener("click", () => {
-        loadVideoInto(player, clip.rendered_asset_id);
-      });
-    } else {
-      await loadVideoInto(player, clip.rendered_asset_id);
-    }
+    await loadVideoInto(player, clip.rendered_asset_id);
   } else if (clip.suspended_at) {
     player.innerHTML = `<div class="none">Preview blocked while this clip is suspended.</div>`;
   }
@@ -2133,38 +2071,39 @@ async function connectionsView() {
   ]);
   state.platforms = platforms;
   state.connections = connections;
+  const ready = platforms.filter((platform) => platform.configured);
 
   const content = `
     <div class="page-head">
       <div>
-        <div class="eyebrow">Publishing</div>
         <h1>Connected accounts</h1>
-        <p class="sub">Only an official sign-in creates a connection. If a platform is not configured on this server, Klippd says so instead of pretending.</p>
+        <p class="sub">Link your publishing accounts here. Every post needs a real, working connection.</p>
       </div>
     </div>
 
+    ${ready.length === 0 ? "" : `
     <h2 style="margin-bottom:12px">Platforms</h2>
     <div class="grid two" style="margin-bottom:28px">
-      ${platforms.map((platform) => `
+      ${ready.map((platform) => `
         <div class="card card-pad">
           <div class="row" style="align-items:center">
             <h3 style="flex:2">${esc(platform.display_name)}</h3>
-            ${platform.configured ? `<span class="badge ok">ready</span>` : `<span class="badge warn">not configured</span>`}
+            <span class="badge ok">ready</span>
           </div>
-          <p class="small muted" style="margin:10px 0">${esc(platform.setup_message || "Publishing and metrics are available through the official API.")}</p>
+          <p class="small muted" style="margin:10px 0">Publishing and metrics are available through the official API.</p>
           <div class="row small muted">
             <span>Mode: ${esc(platform.capabilities.publish_mode)}</span>
             <span>Text limit: ${platform.capabilities.character_limit ?? "Not available"}</span>
           </div>
           <div style="margin-top:14px">
-            <button class="btn ${platform.configured ? "primary" : "ghost"}" data-connect="${platform.key}" ${platform.configured ? "" : "disabled"}>Connect ${esc(platform.display_name)}</button>
+            <button class="btn primary" data-connect="${platform.key}">Connect ${esc(platform.display_name)}</button>
           </div>
         </div>`).join("")}
-    </div>
+    </div>`}
 
     <h2 style="margin-bottom:12px">Accounts</h2>
     <div class="card">
-      ${connections.length === 0 ? `<div class="empty"><strong>No accounts connected</strong>Connect a platform above. Every post needs a real, working connection.</div>` : `
+      ${connections.length === 0 ? `<div class="empty"><strong>No accounts connected</strong>${ready.length === 0 ? "Linked accounts will appear here after you connect one." : "Connect a platform above. Every post needs a real, working connection."}</div>` : `
         <table>
           <thead><tr><th>Account</th><th>Platform</th><th>Status</th><th>Scopes</th><th>Last sync</th><th></th></tr></thead>
           <tbody>

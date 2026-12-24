@@ -108,8 +108,47 @@ def test_no_section_divider_rules_in_landing_and_auth_css():
 
 def test_rehomed_copy_is_present():
     app_js = (WEB / "app.js").read_text(encoding="utf-8")
-    assert '<span class="lg-chip-outline">Free during beta</span>' in app_js
     assert '["04", "Approve and export.", "You approve every clip.", "bars"]' in app_js
     assert "Cut long videos into clips. Check every clip against the rules before you export." in app_js
     for line in ("Drop a video.", "Pick your clips.", "Pass the rules.", "Approve and export."):
         assert line in app_js, f"missing how-it-works step: {line}"
+
+
+def test_no_section_label_chips_on_landing():
+    app_js = (WEB / "app.js").read_text(encoding="utf-8")
+    for label in ("How it works", "Rule check", "Review", "Earnings log", "Free during beta", "FAQ"):
+        assert f'<span class="lg-chip-outline">{label}</span>' not in app_js, f"section label chip is back: {label}"
+
+
+def test_logo_is_the_klippd_wordmark_and_low_data_mode_is_gone():
+    app_js = (WEB / "app.js").read_text(encoding="utf-8")
+    assert "kGlyph" not in app_js and "k-glyph" not in app_js
+    assert '<a class="lg-logo" href="#/" aria-label="Klippd home"><span class="lg-logo-word">Klippd</span></a>' in app_js
+    assert '<div class="brand"><div class="brand-name">Klippd</div></div>' in app_js
+    for name, text in _web_texts():
+        lowered = text.lower()
+        assert "low-data" not in lowered and "lowdata" not in lowered, f"low-data copy or code is back in {name}"
+    index = (WEB / "index.html").read_text(encoding="utf-8")
+    assert "favicon.svg?v=2" in index and "icon-192.png?v=2" in (WEB / "site.webmanifest").read_text(encoding="utf-8")
+
+
+def test_auth_page_uses_words_not_the_clip_card():
+    app_js = (WEB / "app.js").read_text(encoding="utf-8")
+    start = app_js.index("function authView")
+    block = app_js[start : app_js.index("/* ----------------------------------------------------------------- shell */", start)]
+    assert "auth-visual" not in block and "lg-clip-card" not in block
+    assert "<h1>Clip it. Check it. Own it.</h1>" in block
+
+
+def test_accounts_page_hides_unconfigured_platforms():
+    app_js = (WEB / "app.js").read_text(encoding="utf-8")
+    start = app_js.index("async function connectionsView")
+    block = app_js[start : app_js.index("/* --------------------------------------------------------------- publishing */", start)]
+    assert "not configured" not in block.lower()
+    assert "platforms.filter((platform) => platform.configured)" in block
+    assert "badge warn" not in block
+
+
+def test_public_401_does_not_render_loop_on_landing():
+    app_js = (WEB / "app.js").read_text(encoding="utf-8")
+    assert "if (state.token) signOut(false);" in app_js

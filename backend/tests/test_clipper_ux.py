@@ -24,7 +24,7 @@ def test_swipe_review_export_copy_low_data_and_clear_stages_are_in_the_app():
     assert 'key === "a"' in app_js and 'key === "r"' in app_js and 'key === "e"' in app_js
     assert "Export clip" in app_js and "Copy caption" in app_js
     assert "exportClipAsset" in app_js and "copyText" in app_js
-    assert "lowData" in app_js and "low-data-toggle" in app_js
+    assert 'id="signout"' in app_js and "low-data" not in app_js.lower()
     assert "STAGE_LABELS" in app_js and "Processing stages" in app_js
     styles = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
     assert ".swipe-card" in styles and ".stage-progress" in styles
